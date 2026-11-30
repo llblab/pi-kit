@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 0.46.0: Actors 2.0 (2026-11-30)
+
+- `Actors`: Pins `@llblab/pi-actors` 0.58.7 → 2.0.0. Runs use one session-scoped directory; the old Run store is not migrated. Use `actors_spawn` for launches and `actors_inspect` for the current session. Finish old Runs before updating; see the [upstream release notes](https://github.com/llblab/pi-actors/releases/tag/v2.0.0) for removed interfaces.
+- `Packaging`: Keeps all other pins, extension pointers and Skill order unchanged. Packed validation does not reload installed clients.
+
 ## 0.45.0: Bundled Package Updates (2026-11-30)
 
 - `Exact pins`: `@llblab/pi-telegram` 0.60.1 → 0.61.1.
