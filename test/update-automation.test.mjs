@@ -37,15 +37,27 @@ async function fixture(t) {
 
 const options = root => ({ root, lookup: async () => "0.2.4", date: "2026-01-02" });
 
-test("automatic cohorts bump the kit by the highest direct patch/minor change only", () => {
+test("automatic cohorts bump the kit once at the highest direct upgrade level", () => {
   assert.equal(planUpdates(manifest, { [name]: "0.2.4" }).version, "0.35.5");
   assert.equal(planUpdates(manifest, { [name]: "0.3.0" }).version, "0.36.0");
-  const cohort = { ...manifest, dependencies: { ...manifest.dependencies, "@llblab/skills": "1.15.0" } };
-  const plan = planUpdates(cohort, { [name]: "0.2.4", "@llblab/skills": "1.16.0" });
+  const skills = "@llblab/skills";
+  const cohort = { ...manifest, dependencies: { ...manifest.dependencies, [skills]: "1.15.0" } };
+  const plan = planUpdates(cohort, { [name]: "0.2.4", [skills]: "1.16.0" });
   assert.equal(plan.version, "0.36.0");
   assert.equal(plan.updates.length, 2);
+  const major = planUpdates(cohort, { [name]: "2.1.0", [skills]: "3.0.0" });
+  assert.deepEqual(major, {
+    updates: [{ name, from: "0.2.3", to: "2.1.0" }, { name: skills, from: "1.15.0", to: "3.0.0" }],
+    skipped: [],
+    version: "1.0.0",
+  });
+  const afterFirstMajor = { ...cohort, version: "1.4.8", dependencies: { ...cohort.dependencies, [name]: "2.1.0" } };
+  assert.equal(planUpdates(afterFirstMajor, { [name]: "3.0.0", [skills]: "1.16.0" }).version, "2.0.0");
+  const lowerMajor = planUpdates(afterFirstMajor, { [name]: "1.99.99", [skills]: "1.15.0" });
+  assert.equal(lowerMajor.version, "1.4.8");
+  assert.deepEqual(lowerMajor.updates, []);
   for (const latest of ["0.2.3", "0.2.2", "0.1.9"]) assert.equal(planUpdates(manifest, { [name]: latest }).updates.length, 0);
-  for (const latest of ["1.0.0", "0.3.0-beta.1", "latest", "^0.3.0"]) {
+  for (const latest of ["2.0.0-beta.1", "0.3.0-beta.1", "latest", "^0.3.0"]) {
     const skipped = planUpdates(manifest, { [name]: latest });
     assert.equal(skipped.updates.length, 0);
     assert.equal(skipped.version, manifest.version);
@@ -127,18 +139,18 @@ test("install or validation failure never returns an applicable update", async t
   }
 });
 
-async function preparedFixture(t) {
+async function preparedFixture(t, { version = "0.35.5", pin = "0.2.4" } = {}) {
   const root = await fixture(t);
   const source = join(root, "prepared");
   await mkdir(source);
   const candidate = structuredClone(manifest);
-  candidate.version = "0.35.5";
-  candidate.dependencies[name] = "0.2.4";
+  candidate.version = version;
+  candidate.dependencies[name] = pin;
   const candidateLock = structuredClone(lock);
   candidateLock.version = candidate.version;
   candidateLock.packages[""].version = candidate.version;
   candidateLock.packages[""].dependencies = candidate.dependencies;
-  candidateLock.packages[`node_modules/${name}`].version = "0.2.4";
+  candidateLock.packages[`node_modules/${name}`].version = pin;
   const plan = planUpdates(manifest, candidate.dependencies);
   for (const [file, text] of Object.entries({
     "package.json": JSON.stringify(candidate),
@@ -223,6 +235,22 @@ test("the fresh privileged runner accepts only prepared data and regenerates the
   assert.equal(result.version, "0.35.5");
   assert.match(result.body, /0\.2\.3` → `0\.2\.4/);
   validateCoherence(JSON.parse(await readFile(join(root, "package.json"))), JSON.parse(await readFile(join(root, "package-lock.json"))));
+});
+
+test("artifact intake accepts a stable major only with the matching kit bump", async t => {
+  const pin = "2.1.0";
+  const wrong = await preparedFixture(t, { version: "0.36.0", pin });
+  const before = await readFile(join(wrong.root, "package.json"), "utf8");
+  await assert.rejects(acceptPreparedUpdate(wrong), /prepared kit bump must match the cohort/);
+  assert.equal(await readFile(join(wrong.root, "package.json"), "utf8"), before);
+
+  const right = await preparedFixture(t, { version: "1.0.0", pin });
+  const result = await acceptPreparedUpdate(right);
+  assert.equal(result.version, "1.0.0");
+  assert.deepEqual(result.updates, [{ name, from: "0.2.3", to: pin }]);
+  const installed = JSON.parse(await readFile(join(right.root, "package.json")));
+  assert.equal(installed.dependencies[name], pin);
+  assert.deepEqual(installed.pi, manifest.pi);
 });
 
 test("artifact intake rejects extra paths, symlinks, executable manifest changes and prose tampering before any write", async t => {

@@ -13,6 +13,7 @@ function stableVersion(version) {
 export function planUpdates(manifest, candidates) {
   const updates = [];
   const skipped = [];
+  let bump = 2;
   for (const [name, from] of Object.entries(manifest.dependencies)) {
     if (!/^@llblab\/[a-z0-9-]+$/.test(name)) throw new Error(`Unexpected package owner: ${name}`);
     const current = stableVersion(from);
@@ -25,19 +26,15 @@ export function planUpdates(manifest, candidates) {
     }
     const difference = next.findIndex((part, index) => part !== current[index]);
     if (difference < 0 || next[difference] < current[difference]) continue;
-    if (next[0] !== current[0]) {
-      skipped.push(`${name}: major update ${from} → ${to} requires manual preparation.`);
-      continue;
-    }
+    bump = Math.min(bump, difference);
     updates.push({ name, from, to });
   }
   const version = stableVersion(manifest.version);
   if (!version) throw new Error(`The kit must have a stable exact version: ${manifest.version}`);
-  const minor = updates.some(({ from, to }) => stableVersion(from)[1] !== stableVersion(to)[1]);
-  const nextVersion = !updates.length ? manifest.version : minor
-    ? `${version[0]}.${version[1] + 1}.0`
-    : `${version[0]}.${version[1]}.${version[2] + 1}`;
-  return { updates, skipped, version: nextVersion };
+  if (!updates.length) return { updates, skipped, version: manifest.version };
+  version[bump]++;
+  version.fill(0, bump + 1);
+  return { updates, skipped, version: version.join(".") };
 }
 
 export function synchronizeReadme(readme, updates) {
@@ -93,7 +90,7 @@ export function updateReport(plan, previousVersion, validated) {
       ? "`npm install --ignore-scripts --bin-links=false`, then `npm ci --ignore-scripts --bin-links=false` and `npm run validate` passed in read-only preparation. The fresh writer accepts only four data files; dependency hooks and executable links were disabled."
       : "Discovery only: installation and validation have NOT run.",
     "",
-    "Automatic adoption is an explicit maintainer policy, not a security finding. Extensions execute with the user's permissions; packaging checks and npm audit do not establish safety. Major/prerelease releases and composition/resource changes remain manual. Dry-runs do not commit or publish.",
+    "Automatic adoption is an explicit maintainer policy, not a security finding. Extensions execute with the user's permissions; packaging checks and npm audit do not establish safety. Prereleases and composition/resource changes remain manual. Dry-runs do not commit or publish.",
     ...(plan.skipped.length ? ["", "## Manual follow-up", "", ...plan.skipped.map(item => `- ${item}`)] : []),
     "",
     "See [Update automation](https://github.com/llblab/pi-kit/blob/main/README.md#update-automation) and [Security](https://github.com/llblab/pi-kit/blob/main/README.md#security).",
@@ -150,7 +147,7 @@ export async function acceptPreparedUpdate({ root = process.cwd(), source }) {
   assert.deepEqual(Object.keys(candidate.dependencies), Object.keys(base.dependencies), "package membership and order must not change");
   assert.deepEqual({ ...candidate, version: base.version, dependencies: base.dependencies, bundledDependencies: base.bundledDependencies, bundleDependencies: base.bundleDependencies }, base, "prepared manifests may change only the kit version and exact pins");
   const plan = planUpdates(base, candidate.dependencies);
-  assert.ok(plan.updates.length > 0 && plan.skipped.length === 0, "prepared pins must be an allowed patch/minor cohort");
+  assert.ok(plan.updates.length > 0 && plan.skipped.length === 0, "prepared pins must be an allowed stable upgrade cohort");
   const expectedDependencies = { ...base.dependencies };
   for (const { name, to } of plan.updates) expectedDependencies[name] = to;
   assert.deepEqual(candidate.dependencies, expectedDependencies, "prepared pins must contain only the reported upgrades");

@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 1.0.0: State Flow 2 and automatic major upgrades (2026-11-30)
+
+- `State Flow`: Bundles `@llblab/pi-state-flow` 2.1.0 with Baseline session history and guarded recovery. Stop all writers and preserve the complete store before upgrading. V1 session lifecycles require an older compatible release; eligible V2 lifecycles convert with a verified backup. See the [storage guidance](https://github.com/llblab/pi-state-flow/blob/v2.1.0/docs/usage.md#moving-a-store-and-supported-formats).
+- `Updates`: Adopts newer stable majors of existing direct dependencies automatically and bumps the kit major once per cohort. Prereleases and changes to the package set or declared resources still require manual preparation. Clean validation precedes the main update and publication.
+
 ## 0.46.0: Actors 2.0 (2026-11-30)
 
 - `Actors`: Pins `@llblab/pi-actors` 0.58.7 → 2.0.0. Runs use one session-scoped directory; the old Run store is not migrated. Use `actors_spawn` for launches and `actors_inspect` for the current session. Finish old Runs before updating; see the [upstream release notes](https://github.com/llblab/pi-actors/releases/tag/v2.0.0) for removed interfaces.
