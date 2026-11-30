@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 0.45.0: Bundled Package Updates (2026-11-30)
+
+- `Exact pins`: `@llblab/pi-telegram` 0.60.1 → 0.61.1.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 0.44.0: Bundled Package Updates (2026-11-23)
 
 - `Exact pins`: `@llblab/pi-telegram` 0.59.3 → 0.60.1.
