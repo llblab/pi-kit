@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 1.0.1: Bundled Package Updates (2026-12-01)
+
+- `Exact pins`: `@llblab/pi-telegram` 0.61.1 → 0.61.3.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 1.0.0: State Flow 2 and automatic major upgrades (2026-11-30)
 
 - `State Flow`: Bundles `@llblab/pi-state-flow` 2.1.0 with Baseline session history and guarded recovery. Stop all writers and preserve the complete store before upgrading. V1 session lifecycles require an older compatible release; eligible V2 lifecycles convert with a verified backup. See the [storage guidance](https://github.com/llblab/pi-state-flow/blob/v2.1.0/docs/usage.md#moving-a-store-and-supported-formats).
