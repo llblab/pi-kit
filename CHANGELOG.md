@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 1.1.0: Bundled Package Updates (2026-12-03)
+
+- `Exact pins`: `@llblab/pi-state-flow` 2.1.0 → 2.2.1.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 1.0.1: Bundled Package Updates (2026-12-01)
 
 - `Exact pins`: `@llblab/pi-telegram` 0.61.1 → 0.61.3.
