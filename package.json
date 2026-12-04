@@ -1,6 +1,6 @@
 {
   "name": "@llblab/pi-kit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": false,
   "publishConfig": {
     "access": "public"
@@ -50,7 +50,7 @@
     "@llblab/pi-codex-usage": "0.13.4",
     "@llblab/pi-grow-loop": "0.10.0",
     "@llblab/pi-state-flow": "2.2.1",
-    "@llblab/pi-telegram": "0.61.3",
+    "@llblab/pi-telegram": "0.62.1",
     "@llblab/skills": "1.20.1"
   },
   "bundledDependencies": [
