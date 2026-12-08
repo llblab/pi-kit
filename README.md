@@ -17,7 +17,7 @@ Package links lead to the owning repositories for usage, documentation, issues, 
 | [`@llblab/pi-clean-room`](https://github.com/llblab/pi-clean-room) | `0.3.1` | Isolated nested Pi TUI with named npm extensions and compatible model selection |
 | [`@llblab/pi-codex-usage`](https://github.com/llblab/pi-codex-usage) | `0.13.4` | OpenAI/legacy Codex subscription quota and Business credit status, with persistent priority Fast toggle mirrored in Telegram |
 | [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `0.10.0` | Visible continuation scheduling and bounded worker Skills through compiled, manifest-owned resources |
-| [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `2.2.1` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
+| [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `2.3.3` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
 | [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.62.1` | Telegram companion with per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
 | [`@llblab/skills`](https://github.com/llblab/skills) | `1.20.1` | Portable workflows for engineering, review, design, context maintenance, and other focused tasks |
 
@@ -25,7 +25,7 @@ Versions are exact by design. An upstream release does not change an installed k
 
 ## Install
 
-Requires **Pi 1.0.0+** and **Node.js 22.19.0+**. Before upgrading to State Flow 2, stop all writers and preserve the complete store. V1 session lifecycles require a compatible older release; only eligible V2 lifecycles convert to Baseline, with a verified backup. Follow [State Flow storage guidance](https://github.com/llblab/pi-state-flow/blob/v2.2.1/docs/usage.md#moving-a-store-and-supported-formats) before reusing a store.
+Requires **Pi 1.0.0+** and **Node.js 22.19.0+**. Before upgrading to State Flow 2, stop all writers and preserve the complete store. V1 session lifecycles require a compatible older release; only eligible V2 lifecycles convert to Baseline, with a verified backup. Follow [State Flow storage guidance](https://github.com/llblab/pi-state-flow/blob/v2.3.3/docs/usage.md#moving-a-store-and-supported-formats) before reusing a store.
 
 From NPM:
 
