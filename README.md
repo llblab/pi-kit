@@ -12,20 +12,20 @@ Package links lead to the owning repositories for usage, documentation, issues, 
 
 | Package | Version | Purpose |
 | --- | ---: | --- |
-| [`@llblab/pi-actors`](https://github.com/llblab/pi-actors) | `2.0.0` | Inspectable local Runs, reusable Recipes, persistent tools, and delegation Skills |
+| [`@llblab/pi-actors`](https://github.com/llblab/pi-actors) | `2.1.0` | Inspectable local Runs, reusable Recipes, persistent tools, and delegation Skills |
 | [`@llblab/pi-claude-usage`](https://github.com/llblab/pi-claude-usage) | `0.2.5` | Claude subscription quota status and shared per-model Fast toggle for Opus, mirrored in Telegram |
 | [`@llblab/pi-clean-room`](https://github.com/llblab/pi-clean-room) | `0.3.1` | Isolated nested Pi TUI with named npm extensions and compatible model selection |
 | [`@llblab/pi-codex-usage`](https://github.com/llblab/pi-codex-usage) | `0.13.4` | OpenAI/legacy Codex subscription quota and Business credit status, with persistent priority Fast toggle mirrored in Telegram |
 | [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `0.10.0` | Visible continuation scheduling and bounded worker Skills through compiled, manifest-owned resources |
-| [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `2.3.5` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
-| [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.63.1` | Telegram companion with per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
+| [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `2.4.1` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
+| [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.63.2` | Telegram companion with per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
 | [`@llblab/skills`](https://github.com/llblab/skills) | `1.20.1` | Portable workflows for engineering, review, design, context maintenance, and other focused tasks |
 
 Versions are exact by design. An upstream release does not change an installed kit until this repository explicitly advances the dependency and publishes a new kit version. Runtime defects and package-specific feature requests belong in the linked repository; package selection and kit installation issues belong here.
 
 ## Install
 
-Requires **Pi 1.0.0+** and **Node.js 22.19.0+**. Before upgrading to State Flow 2, stop all writers and preserve the complete store. V1 session lifecycles require a compatible older release; only eligible V2 lifecycles convert to Baseline, with a verified backup. Follow [State Flow storage guidance](https://github.com/llblab/pi-state-flow/blob/v2.3.5/docs/usage.md#moving-a-store-and-supported-formats) before reusing a store.
+Requires **Pi 1.0.0+** and **Node.js 22.19.0+**. Before upgrading to State Flow 2, stop all writers and preserve the complete store. V1 session lifecycles require a compatible older release; only eligible V2 lifecycles convert to Baseline, with a verified backup. Follow [State Flow storage guidance](https://github.com/llblab/pi-state-flow/blob/v2.4.1/docs/usage.md#moving-a-store-and-supported-formats) before reusing a store.
 
 From NPM:
 
