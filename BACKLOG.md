@@ -2,6 +2,18 @@
 
 Package pins, resource order and bundled runtime ownership remain authoritative in `package.json`. Release outcomes belong in [CHANGELOG.md](./CHANGELOG.md).
 
+## Planned work
+
+- [ ] **Pi Kit Context-Injection Preview & Meta-Review.**
+  - **What it is:** A unified, read-only preview and periodic meta-review of every context injection contributed by the bundled Pi Kit extensions (`pi-actors`, `pi-telegram`, `pi-state-flow`, `pi-grow-loop`, and any future bundled extension) together with Pi's `<tools>` and `<available_skills>` surfaces.
+  - **Why it is needed:** Each extension evolves its own prompt injections independently—`pi-actors` onboarding rules, registered Recipe-tool `description` → `promptSnippet` injections (such as the unified `subagent` tool), `pi-telegram` runtime headers (`[tg-bridge]`, `[tg-media]`, `[tg-turn]`), `pi-state-flow` passive memory projections, and bundled Skill descriptions—yet the agent experiences them as one combined prompt. Without viewing the assembled whole, overlap, stale or competing instructions, inconsistent phrasing, and creeping token budget stay invisible.
+  - **What it gives:** Exact per-extension and per-channel byte/token accounting; side-by-side inspection of the real prompt composition an agent sees; an evidence-backed loop for trimming noise, resolving boundary overlap, and verifying that capability memory (e.g., Recipe-tool `description` vs. State Flow vs. Skill descriptions) lives in one clear owner without duplication.
+  - **How to systematize and make it uniform for the agent:**
+    1. Define a clear channel taxonomy across Pi Kit: (a) routing-only system-prompt additions, (b) `<tools>` snippets (core tools + registered Recipe-tool `description` projections), (c) `<available_skills>` routing descriptions, (d) passive state/memory projections (`pi-state-flow`), and (e) per-turn runtime envelopes (`pi-telegram`).
+    2. Provide a deterministic, read-only preview/audit script (running against an isolated SDK session or captured fixture, never mutating live stores) that renders the assembled injection map with per-source sizes, budget shares, and channel tags.
+    3. Establish shared authoring conventions across Pi Kit extensions: one entity in one place, terse routing-only system-prompt rules (no copied Skill manuals), uniform tool/Recipe `promptSnippet` style, and an explicit boundary between operational rules and user/capability state.
+    4. Run this meta-review as a repeatable check whenever bundled extensions add or significantly change prompt, Skill, or Recipe-tool injections.
+
 ## Carried checks
 
 - **Installed 1.0.0 State Flow smoke (operator-owned):** After a separately authorized update, verify the kit loads one State Flow extension and its Skill. Use disposable stores to check V1 refusal and eligible V2-to-Baseline conversion with a verified backup. Quiesce all writers before changing installations; do not reset or migrate the live store as a test.
