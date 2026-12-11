@@ -19,7 +19,7 @@ Package links lead to the owning repositories for usage, documentation, issues, 
 | [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `0.10.0` | Visible continuation scheduling and bounded worker Skills through compiled, manifest-owned resources |
 | [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `2.4.1` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
 | [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.63.2` | Telegram companion with per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
-| [`@llblab/skills`](https://github.com/llblab/skills) | `1.20.1` | Portable workflows for engineering, review, design, context maintenance, and other focused tasks |
+| [`@llblab/skills`](https://github.com/llblab/skills) | `1.21.1` | Portable workflows for engineering, review, design, context maintenance, and other focused tasks |
 
 Versions are exact by design. An upstream release does not change an installed kit until this repository explicitly advances the dependency and publishes a new kit version. Runtime defects and package-specific feature requests belong in the linked repository; package selection and kit installation issues belong here.
 
