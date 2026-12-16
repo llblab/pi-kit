@@ -2,6 +2,10 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 3.0.1: Looper composition
+
+- `Prompts`: Restores the intended nested loop in /looper. Package pins and the other prompts are unchanged.
+
 ## 3.0.0: Standalone Skills and installable Recipes
 
 - `Skills`: Updates @llblab/skills 1.22.0 → 3.1.0. Static discovery remains the only kit route. Standalone adapter consumers must use the explicit pi-extension subpath instead of the package root.
