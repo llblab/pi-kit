@@ -2,6 +2,16 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 3.0.0: Standalone Skills and installable Recipes
+
+- `Skills`: Updates @llblab/skills 1.22.0 → 3.1.0. Static discovery remains the only kit route. Standalone adapter consumers must use the explicit pi-extension subpath instead of the package root.
+- `Runtime`: Updates pi-actors 3.1.0 → 3.3.1, pi-grow-loop 1.0.1 → 1.2.0, pi-state-flow 4.0.2 → 4.2.0 and pi-telegram 0.63.2 → 0.66.0.
+- `Ownership`: Documents one-install discovery and portable Skill exclusions without mutating global files. Semantic Atlas is supplied by the portable collection alone.
+- `Setup`: Ships /looper, /genesis and /singularity as native Pi prompt resources. No installer or user-directory writes are required.
+- `Composition`: Checks command discovery, prompt filtering and standalone versus registered Atlas output in disposable Pi sessions. Optional preview reports tool and Skill context sizes.
+- `Automation`: Checks the current portable Semantic Atlas provider instead of the retired Telegram Skill path so dependency updates can validate again.
+- `Packaging`: Checks unique Skill names and bundled resources including Recipes, scripts and references.
+
 ## 2.0.0: Bundled Package Updates (2026-12-12)
 
 - `Exact pins`: `@llblab/pi-actors` 2.1.0 → 3.1.0; `@llblab/pi-grow-loop` 0.10.0 → 1.0.1; `@llblab/pi-state-flow` 2.4.1 → 4.0.2; `@llblab/skills` 1.21.1 → 1.22.0.

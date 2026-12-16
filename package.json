@@ -1,6 +1,6 @@
 {
   "name": "@llblab/pi-kit",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "private": false,
   "publishConfig": {
     "access": "public"
@@ -36,6 +36,7 @@
   },
   "files": [
     "extensions/",
+    "prompts/",
     "README.md",
     "AGENTS.md",
     "BACKLOG.md",
@@ -44,14 +45,14 @@
     "banner.jpg"
   ],
   "dependencies": {
-    "@llblab/pi-actors": "3.1.0",
+    "@llblab/pi-actors": "3.3.1",
     "@llblab/pi-claude-usage": "0.2.5",
     "@llblab/pi-clean-room": "0.3.1",
     "@llblab/pi-codex-usage": "0.13.4",
-    "@llblab/pi-grow-loop": "1.0.1",
-    "@llblab/pi-state-flow": "4.0.2",
-    "@llblab/pi-telegram": "0.63.2",
-    "@llblab/skills": "1.22.0"
+    "@llblab/pi-grow-loop": "1.2.0",
+    "@llblab/pi-state-flow": "4.2.0",
+    "@llblab/pi-telegram": "0.66.0",
+    "@llblab/skills": "3.1.0"
   },
   "bundledDependencies": [
     "@llblab/pi-actors",
@@ -72,6 +73,9 @@
       "./extensions/pi-grow-loop/index.js",
       "./extensions/pi-state-flow/index.js",
       "./extensions/pi-telegram/index.js"
+    ],
+    "prompts": [
+      "./prompts/*.md"
     ],
     "skills": [
       "./node_modules/@llblab/pi-actors/dist/skills",

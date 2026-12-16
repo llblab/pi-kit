@@ -360,8 +360,22 @@ test("packed inventory must contain every bundled manifest, pointer and declared
   const installed = join(root, "node_modules", name);
   await mkdir(installed, { recursive: true });
   await writeFile(join(installed, "package.json"), JSON.stringify({ version: "0.2.3", pi: { extensions: ["./dist/index.js"], skills: ["./dist/skills"] } }));
-  const paths = ["extensions/pi-example/index.js", `node_modules/${name}/package.json`, `node_modules/${name}/dist/index.js`, `node_modules/${name}/dist/skills/example/SKILL.md`];
+  async function addSkill(directory, id) {
+    const path = `node_modules/${name}/dist/skills/${directory}`;
+    await mkdir(join(root, path), { recursive: true });
+    const file = `${path}/SKILL.md`;
+    await writeFile(join(root, file), `---\nname: ${id}\ndescription: Test\n---\n`);
+    return file;
+  }
+  const paths = ["extensions/pi-example/index.js", `node_modules/${name}/package.json`, `node_modules/${name}/dist/index.js`,
+    await addSkill("example", "example"), await addSkill("worker", "worker")];
+  const recipe = `node_modules/${name}/dist/skills/example/recipes/check.json`;
+  await mkdir(join(installed, "dist/skills/example/recipes"));
+  await writeFile(join(root, recipe), "{}");
+  paths.push(recipe);
   const inventory = files => ({ name: manifest.name, version: manifest.version, files: files.map(path => ({ path })) });
   await validatePack(manifest, inventory(paths), root);
   for (const missing of paths) await assert.rejects(validatePack(manifest, inventory(paths.filter(path => path !== missing)), root), /missing/);
+  const duplicate = await addSkill("another/example", "example");
+  await assert.rejects(validatePack(manifest, inventory([...paths, duplicate]), root), /duplicate Skill.*example/);
 });

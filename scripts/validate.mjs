@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
+import { readFile, readdir } from "node:fs/promises";
+import { relative, resolve, sep } from "node:path";
 import { pathToFileURL } from "node:url";
 
 export function validateCoherence(manifest, lock) {
@@ -25,6 +25,7 @@ export async function validatePack(manifest, inventory, root) {
   assert.equal(inventory.name, manifest.name);
   assert.equal(inventory.version, manifest.version);
   const paths = new Set(inventory.files.map(file => file.path));
+  const owners = new Map();
   for (const resource of manifest.pi.extensions) {
     assert.ok(paths.has(resource.replace(/^\.\//, "")), `packed extension pointer missing: ${resource}`);
   }
@@ -36,12 +37,42 @@ export async function validatePack(manifest, inventory, root) {
     for (const resource of installed.pi?.extensions ?? []) {
       assert.ok(paths.has(`${prefix}${resource.replace(/^\.\//, "")}`), `packed entrypoint missing: ${name}/${resource}`);
     }
-    for (const resource of installed.pi?.skills ?? []) {
-      const directory = `${prefix}${resource.replace(/^\.\//, "").replace(/\/$/, "")}`.replace(/\/$/, "");
-      assert.ok([...paths].some(path => path.startsWith(`${directory}/`) && path.endsWith("SKILL.md")), `packed Skills missing: ${name}/${resource}`);
-    }
     console.log(`Packed ${name}@${installed.version}: manifest and declared resources present`);
   }
+  for (const resource of manifest.pi.skills ?? []) {
+    const directory = resource.replace(/^\.\//, "").replace(/\/$/, "");
+    const entries = await readdir(resolve(root, directory), { recursive: true, withFileTypes: true });
+    // Recipes, helpers and references must travel with the Skill, not just its frontmatter.
+    for (const item of entries) {
+      if (!item.isFile()) continue;
+      const resourcePath = relative(root, resolve(item.parentPath, item.name)).split(sep).join("/");
+      assert.ok(paths.has(resourcePath), `packed Skill resource missing: ${resourcePath}`);
+    }
+    const skills = entries.filter(entry => entry.isFile() && entry.name === "SKILL.md");
+    assert.ok(skills.length, `installed Skills missing: ${directory}`);
+    for (const entry of skills) {
+      const file = resolve(entry.parentPath, entry.name);
+      const path = relative(root, file).split(sep).join("/");
+      assert.ok(paths.has(path), `packed Skill missing: ${path}`);
+      // LLBLAB uses simple portable names; check the advertised ID, not just the directory.
+      const header = (await readFile(file, "utf8")).split(/^---\s*$/m)[1];
+      const id = header?.match(/^name:[ \t]*(['"]?)([a-z0-9-]+)\1[ \t]*\r?$/m)?.[2];
+      assert.ok(id, `missing or unsupported Skill name: ${path}`);
+      assert.ok(!owners.has(id), `duplicate Skill "${id}": ${owners.get(id)} and ${path}`);
+      owners.set(id, path);
+    }
+  }
+  if (manifest.pi.prompts?.includes("./prompts/*.md")) {
+    for (const file of await readdir(resolve(root, "prompts"))) {
+      if (!file.endsWith(".md")) continue;
+      assert.ok(paths.has("prompts/" + file), "missing packed prompt: " + file);
+      const body = (await readFile(resolve(root, "prompts", file), "utf8")).split("---\n\n")[1];
+      assert.ok(body, "missing prompt body: " + file);
+      for (const id of body.split("\n")[0].match(/[a-z][a-z-]*/g) ?? [])
+        if (id !== "then") assert.ok(owners.has(id), file + ": missing Skill " + id);
+    }
+  }
+  console.log(`Checked ${owners.size} unique Skill names`);
 }
 
 async function main() {

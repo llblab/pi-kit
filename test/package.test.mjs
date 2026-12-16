@@ -43,6 +43,15 @@ const expectedSkills = [
   "./node_modules/@llblab/skills/",
 ];
 
+test("the three compositions are native prompt resources", async () => {
+  assert.deepEqual(manifest.pi.prompts, ["./prompts/*.md"]);
+  assert.ok(manifest.files.includes("prompts/"));
+  for (const name of ["looper", "genesis", "singularity"]) {
+    const source = await readFile(new URL("prompts/" + name + ".md", root), "utf8");
+    assert.match(source, /^---\nemoji: .+\ndescription: .+\n---\n\n[^\n]+\n\n\$ARGUMENTS\n$/);
+  }
+});
+
 test("package set and resource order are explicit", () => {
   assert.deepEqual(Object.keys(manifest.dependencies), expectedPackages);
   assert.deepEqual(manifest.bundledDependencies, expectedPackages);
@@ -140,15 +149,29 @@ test("package banner is declared and present", async () => {
   await assert.doesNotReject(readFile(new URL("banner.jpg", root)));
 });
 
-test("show-me has one bundled provider", async () => {
-  await assert.doesNotReject(readFile(
-    new URL("node_modules/@llblab/pi-telegram/dist/skills/show-me/SKILL.md", root),
-    "utf8",
-  ));
-  await assert.rejects(
-    readFile(new URL("node_modules/@llblab/skills/show-me/SKILL.md", root), "utf8"),
-    { code: "ENOENT" },
-  );
+test("the portable collection is Skill-only and its documented exclusion isolates one root", async () => {
+  const pkg = JSON.parse(await readFile(new URL("node_modules/@llblab/skills/package.json", root), "utf8"));
+  assert.deepEqual(pkg.pi?.extensions ?? [], []);
+  assert.deepEqual(pkg.pi.skills, ["./"]);
+  const portable = "./node_modules/@llblab/skills/";
+  assert.deepEqual(manifest.pi.skills.filter(path => path.startsWith(portable)), [portable]);
+  assert.ok(readme.includes(`"!${portable.slice(2)}**"`));
+  for (const dir of pkg.files.filter(entry => entry.endsWith("/"))) {
+    await readFile(new URL(portable + dir + "SKILL.md", root));
+  }
+});
+
+test("the portable collection owns authoring and skill evolution", async () => {
+  for (const dir of ["dist/skills", "vendor"]) {
+    await assert.rejects(readFile(new URL(`node_modules/@llblab/pi-telegram/${dir}/semantic-atlas/SKILL.md`, root)), { code: "ENOENT" });
+  }
+  for (const [directory, name] of [
+    ["skills/semantic-atlas", "semantic-atlas"],
+    ["skills/skill-evolution", "skill-evolution"],
+  ]) {
+    const source = await readFile(new URL("node_modules/@llblab/" + directory + "/SKILL.md", root), "utf8");
+    assert.equal(source.match(/^name: (.+)$/m)?.[1].trim(), name);
+  }
 });
 
 async function readFileOrDirectory(url) {

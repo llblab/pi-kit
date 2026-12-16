@@ -7,6 +7,15 @@
 - Every included package version is exact. Ranges, floating tags, local paths, and unpublished refs are forbidden in release state.
 - The kit owns composition and version selection only. Runtime behavior, Skills, documentation, and implementation remain owned by the included packages.
 - Loading order is explicit in `package.json`; do not rely on recursive package discovery.
+- `@llblab/skills` is a portable directory collection, not an extension. Expose it through `pi.skills` only. Keep one owner per Skill name. For existing global copies, use Pi's per-package filters; never scan, copy into or mutate user Skill directories at runtime.
+
+## Composition contract
+
+A package must deliver its own advertised capabilities without the kit. The kit adds verified interactions, not exclusive implementations. For each new handoff, identify what works alone, what the second package enables, and what remains when it is absent. Compare the same task and inputs across both routes. Missing optional integrations must not block standalone commands. Keep real-host checks isolated from live settings and separate from untrusted dependency preparation.
+
+Keep pi-grow-loop independent of pi-actors. Ship both directly; compose methodologies with continuation in the kit, not via nested runtime dependencies. Ship integration prompts directly via `pi.prompts` from `prompts/`, without an installer or duplicate setup Skill. Never overwrite user resources or infer ownership from matching content.
+
+Leave a blank line after prompt frontmatter. The body contains only a Skill composition, a blank line and `$ARGUMENTS`; keep intent in the description. Keep procedures and continuation rules in their owning Skills; use canonical names and one loop owner.
 
 ## Context Ownership
 
