@@ -2,6 +2,10 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 3.0.2: Single loop in /looper
+
+- `Prompts`: Removes the inner loop from /looper so only the outer loop controls repetition. Package pins and other prompts are unchanged.
+
 ## 3.0.1: Looper composition
 
 - `Prompts`: Restores the intended nested loop in /looper. Package pins and the other prompts are unchanged.
