@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 3.0.3: Bundled Package Updates (2026-12-17)
+
+- `Exact pins`: `@llblab/pi-telegram` 0.66.0 → 0.66.1.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 3.0.2: Single loop in /looper
 
 - `Prompts`: Removes the inner loop from /looper so only the outer loop controls repetition. Package pins and other prompts are unchanged.
