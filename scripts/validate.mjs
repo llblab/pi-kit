@@ -25,6 +25,8 @@ export async function validatePack(manifest, inventory, root) {
   assert.equal(inventory.name, manifest.name);
   assert.equal(inventory.version, manifest.version);
   const paths = new Set(inventory.files.map(file => file.path));
+  for (const file of Object.values(manifest.bin ?? {}))
+    assert.ok(paths.has(file), "packed installer missing: " + file);
   const owners = new Map();
   for (const resource of manifest.pi.extensions) {
     assert.ok(paths.has(resource.replace(/^\.\//, "")), `packed extension pointer missing: ${resource}`);

@@ -40,17 +40,25 @@ const expectedSkills = [
   "./node_modules/@llblab/skills/",
 ];
 
-test("looper is the only bundled prompt", async () => {
+test("installer is an explicit npm executable, never a package lifecycle hook", async () => {
+  assert.deepEqual(manifest.bin, { "pi-kit": "bin/pi-kit.mjs" });
+  assert.ok(manifest.files.includes(manifest.bin["pi-kit"]));
+  assert.match(await readFile(new URL(manifest.bin["pi-kit"], root), "utf8"), /^#!\/usr\/bin\/env node\n/);
+  for (const hook of ["preinstall", "install", "postinstall", "prepare"])
+    assert.equal(manifest.scripts[hook], undefined);
+});
+
+test("looper is the only exposed prompt", async () => {
   assert.deepEqual(manifest.pi.prompts, ["./prompts/looper.md"]);
   assert.ok(manifest.files.includes("prompts/looper.md"));
   assert.deepEqual(await readdir(new URL("prompts/", root)), ["looper.md"]);
 });
 
-test("looper repeats work selection, not an inner loop, and forwards the task", async () => {
+test("looper selects once, repeats the reviewed outcome and forwards the task", async () => {
   const source = await readFile(new URL("prompts/looper.md", root), "utf8");
   const header = /^---\nemoji: .+\ndescription: .+\n---\n\n/;
   assert.match(source, header);
-  assert.equal(source.replace(header, ""), "loop(while-true(grow + re-review + drying))\n\n$ARGUMENTS\n");
+  assert.equal(source.replace(header, ""), "while-true(brain-storm, loop(grow + re-review + drying))\n\n$ARGUMENTS\n");
 });
 
 test("package set and resource order are explicit", () => {

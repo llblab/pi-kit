@@ -2,6 +2,12 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.2.0: One /looper, one verified outcome
+
+- `/looper` now keeps a selected outcome across passes. Brain Storm resolves open decisions and Re-Review checks integrated results without editing them. For repeated selection use `loop(while-true(grow + re-review + drying))` explicitly.
+- `npx @llblab/pi-kit@latest install` installs the kit and excludes the competing standalone Grow Loop prompt in supported user package settings. Native Pi installs remain available without migration. No startup hook or personal template overwrite.
+- Bundle Grow Loop 1.3.0 and Skills 3.3.0. The kit exposes its own extended template, not the dependency's basic one.
+
 ## 5.1.0: Bundled Package Updates (2026-12-19)
 
 - `Exact pins`: `@llblab/pi-telegram` 0.69.0 → 0.70.0.

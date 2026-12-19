@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const cwd = mkdtempSync(join(tmpdir(), 'kit composition '));
 const env = { HOME: cwd, PI_CODING_AGENT_DIR: join(cwd, 'agent'), PATH: process.env.PATH };
@@ -59,6 +60,9 @@ try {
     });
     const reply = out.trim().split('\n').map(line => JSON.parse(line)).find(event => event.command === 'get_commands');
     assert.ok(reply?.success, 'missing Pi command inventory');
+    const prompts = reply.data.commands.filter(c => c.name === 'looper');
+    assert.ok(prompts.length <= 1);
+    if (prompts.length) assert.equal(prompts[0].description, 'Choose a worthwhile outcome, resolve uncertainty and iterate with review');
     return reply.data.commands.map(c => c.name);
   };
   const retired = ['genesis', 'singularity'];
@@ -66,7 +70,7 @@ try {
   const ids = discovered.filter(n => n.startsWith('skill:'));
   assert.equal(new Set(ids).size, ids.length);
   assert.ok(retired.every(name => !discovered.includes(name)));
-  for (const id of ['looper', 'skill:loop', 'skill:while-true', 'skill:grow', 'skill:re-review', 'skill:drying',
+  for (const id of ['looper', 'skill:loop', 'skill:while-true', 'skill:grow', 'skill:brain-storm', 'skill:re-review', 'skill:drying',
     'skill:semantic-atlas', 'skill:skill-evolution'])
     assert.equal(discovered.filter(n => n === id).length, 1, id);
   writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages:[{source:kit, prompts:[]}]}));
@@ -74,6 +78,25 @@ try {
   assert.ok(!filtered.includes('looper'));
   assert.deepEqual(filtered.filter(n => n.startsWith('skill:')).sort(), ids.sort());
   console.log('Pi discovery:', ids.length, 'unique Skills; /looper only; prompt exclusion preserves Skills');
+  // Simulate only the registry install step. Use the packed installer, real user
+  // package layout and Pi's own filters/discovery in both package orders.
+  const { install } = await import(pathToFileURL(join(kit, 'bin/pi-kit.mjs')));
+  const modules = join(agent, 'npm/node_modules/@llblab');
+  mkdirSync(modules, {recursive:true});
+  cpSync(join(kit, 'node_modules/@llblab/pi-grow-loop'), join(modules, 'pi-grow-loop'), {recursive:true});
+  cpSync(kit, join(modules, 'pi-kit'), {recursive:true});
+  const settings = join(agent, 'settings.json');
+  const grow = {source:'npm:@llblab/pi-grow-loop', skills:[], extensions:[]};
+  const kitSource = 'npm:@llblab/pi-kit';
+  for (const packages of [[grow, kitSource], [kitSource, grow]]) {
+    writeFileSync(settings, JSON.stringify({packages}));
+    assert.equal(install(agent, args => assert.deepEqual(args, ['install', kitSource])), true);
+    assert.equal(install(agent, () => {}), false);
+    assert.deepEqual(JSON.parse(readFileSync(settings)).packages.find(p => p.source === grow.source).prompts,
+      ['-dist/prompts/looper.md']);
+    assert.equal(commands().filter(n => n === 'looper').length, 1);
+  }
+  console.log('Packed installer: extended /looper in both package orders; repeat is idempotent');
   writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages:[kit]}));
   const code = await new Promise((resolve, reject) => {
     spawn('pi', ['--no-session', '--provider', 'fixture', '--model', 'fixture', '-p', 'Offline kit integration probe'], {cwd, env, timeout:30000, stdio:['ignore','ignore','inherit']}).once('error', reject).once('close', resolve);

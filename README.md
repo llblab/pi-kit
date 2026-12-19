@@ -19,10 +19,10 @@ Package links lead to the owning repositories for usage, documentation, issues, 
 | [`@llblab/pi-actors`](https://github.com/llblab/pi-actors) | `3.3.3` | Inspectable local Runs, reusable Recipes, persistent tools, and delegation Skills |
 | [`@llblab/pi-clean-room`](https://github.com/llblab/pi-clean-room) | `0.3.1` | Isolated nested Pi TUI with named npm extensions and compatible model selection |
 | [`@llblab/pi-codex-usage`](https://github.com/llblab/pi-codex-usage) | `0.13.5` | Codex subscription quota via Pi with Codex CLI fallback and Business credit status, with persistent priority Fast toggle mirrored in Telegram |
-| [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `1.2.0` | Visible continuation scheduling and bounded worker Skills through compiled, manifest-owned resources |
+| [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `1.3.0` | Four portable Skills for selecting, validating and continuing a worthwhile outcome |
 | [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `4.2.0` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
 | [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.70.0` | Telegram companion with per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
-| [`@llblab/skills`](https://github.com/llblab/skills) | `3.2.0` | Standalone Skills and installable Recipes. Static resources only; no extra extension. |
+| [`@llblab/skills`](https://github.com/llblab/skills) | `3.3.0` | Standalone Skills and installable Recipes. Static resources only; no extra extension. |
 
 Versions are exact by design. An upstream release does not change an installed kit until this repository explicitly advances the dependency and publishes a new kit version. Runtime defects and package-specific feature requests belong in the linked repository; package selection and kit installation issues belong here.
 
@@ -30,7 +30,17 @@ Versions are exact by design. An upstream release does not change an installed k
 
 Requires **Pi 1.0.0+** and **Node.js 22.19.0+**. Before upgrading State Flow, stop all writers and preserve the complete store. V1 session lifecycles require a compatible older release; only eligible V2 lifecycles convert to Baseline, with a verified backup. Follow [State Flow storage guidance](https://github.com/llblab/pi-state-flow/blob/v4.2.0/docs/usage.md#moving-a-store-and-supported-formats) before reusing a store.
 
-From NPM:
+For a user-level npm install, including migration from a standalone Grow Loop package:
+
+```bash
+npx @llblab/pi-kit@latest install
+```
+
+This explicit installer calls `pi install npm:@llblab/pi-kit` and, only for a recognized standalone npm or GitHub Git Grow Loop entry, excludes `-dist/prompts/looper.md` in the same user settings. It preserves the source, version and other filters. It does not edit template files or run during startup or dependency installation. A personal `prompts/looper.md`, an existing Kit prompt filter, Git Kit or pinned Kit needs a manual choice. Check `pi list` and `pi config` if Pi installed the package but migration failed. To revert after removing Kit, remove that exclusion from Grow Loop.
+
+The installer changes only prompt ownership. If you keep both packages, use `pi config` to disable duplicate standalone Skills and extension entrypoints. For local paths, project installs, custom sources or other prompt owners, select the template there too. Standard Pi installs below do not migrate other packages:
+
+From npm:
 
 ```bash
 pi install npm:@llblab/pi-kit
@@ -56,7 +66,7 @@ Use pi-actors to run a discovered Recipe once (e.g. `actors_spawn recipe=abcd-co
 
 ### One optional prompt: /looper
 
-Use `/looper <task>` for work that benefits from repeated, verified passes. For example: `/looper Work through the importer's backlog without changing its public API.`
+Try `/looper` to discover worthwhile work, `/looper BACKLOG.md` to prepare a coherent next release candidate, or `/looper Improve importer latency` for a narrower outcome. Unlike the earlier template, the loop stays on that outcome instead of repeatedly selecting new work. It does not authorize publication. Compared with standalone Grow Loop, Brain Storm resolves consequential uncertainty and Re-Review checks the verified result without editing it.
 
 Pi loads [the template](prompts/looper.md) from the kit’s `pi.prompts` manifest. No setup command or file copy is required. If you maintain your own `/looper`, set `"prompts": []` on the kit’s Pi settings entry to avoid a name collision without disabling Skills.
 
@@ -77,7 +87,7 @@ Pi loads [the template](prompts/looper.md) from the kit’s `pi.prompts` manifes
 
 This excludes only the kit's portable collection. It keeps the other Skill roots and all enabled extensions. Do not set `skills: []` unless you want to disable **all** kit Skills. For just one local override, exclude only that directory, for example `!node_modules/@llblab/skills/semantic-atlas/**`. A full exclusion makes your global collection responsible for its own updates and coverage.
 
-Run `/reload` and check for name collisions. Pi does not merge same-name Skills. Remove the exclusion if you later remove the global collection. Use `pi config` for other separately installed resources; the kit never edits your settings.
+Run `/reload` and check for name collisions. Pi does not merge same-name Skills. Remove the exclusion if you later remove the global collection. Use `pi config` for other separately installed resources; only the explicit installer above reconciles the standalone prompt filter.
 
 ## Development
 
@@ -92,7 +102,7 @@ npm install
 npm run validate
 ```
 
-For trusted pins, run `node scripts/check-composition.mjs` (add `--preview` for UTF-8 byte counts by tool and advertised Skill, not token counts) with Pi and tar installed. It packs the kit, checks native command discovery with and without package prompts, runs the standalone Atlas check, then registers and invokes the matching Recipe through bundled pi-actors in a disposable Pi home. A scripted loopback model checks matching output and tool activation, not autonomous tool choice. This opt-in test executes the bundled extensions; a temporary home is not a security sandbox.
+For trusted pins, run `node scripts/check-composition.mjs` (add `--preview` for UTF-8 byte counts by tool and advertised Skill, not token counts) with Pi and tar installed. It packs the kit, checks native discovery, prompt exclusion and both package orders with the packed installer, runs the standalone Atlas check, then registers and invokes the matching Recipe through bundled pi-actors in a disposable Pi home. A scripted loopback model checks matching output and tool activation, not autonomous tool choice. This opt-in test executes the bundled extensions; a temporary home is not a security sandbox.
 
 The repository-local `.npmrc` keeps Pi-provided peer packages out of the kit's lockfile; Pi supplies those peers at runtime. To advance an included package, update its exact version in `dependencies`, run `npm install`, synchronize bundled dependencies, each declared extension pointer and its target, declared Skill paths, tests, the table above, and the changelog, then validate the packed artifact. Keep every pointer target identical to the entrypoint its pin declares. A bundled package must resolve auxiliary files, workers and sibling packages from its own module URL rather than from the declared entry path, because a pointer redirects only that entry. Expose only resources declared by the published owning package; do not use version ranges or unpublished local paths.
 
