@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.1.0: Bundled Package Updates (2026-12-19)
+
+- `Exact pins`: `@llblab/pi-telegram` 0.69.0 → 0.70.0.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 5.0.0: One Bundled Prompt (2026-12-20)
 
 - **Breaking:** The kit retains `/looper` unchanged and removes `/genesis` and `/singularity`. Ask directly for a design or a comparison of existing capabilities. All underlying Skills remain available.
