@@ -62,15 +62,14 @@ export async function validatePack(manifest, inventory, root) {
       owners.set(id, path);
     }
   }
-  if (manifest.pi.prompts?.includes("./prompts/*.md")) {
-    for (const file of await readdir(resolve(root, "prompts"))) {
-      if (!file.endsWith(".md")) continue;
-      assert.ok(paths.has("prompts/" + file), "missing packed prompt: " + file);
-      const body = (await readFile(resolve(root, "prompts", file), "utf8")).split("---\n\n")[1];
-      assert.ok(body, "missing prompt body: " + file);
-      for (const id of body.split("\n")[0].match(/[a-z][a-z-]*/g) ?? [])
-        if (id !== "then") assert.ok(owners.has(id), file + ": missing Skill " + id);
-    }
+  const prompts = (manifest.pi.prompts ?? []).map(resource => resource.replace(/^\.\//, ""));
+  assert.deepEqual([...paths].filter(file => file.startsWith("prompts/")).sort(), prompts.sort(),
+    "packed prompts must match the declared files");
+  for (const file of prompts) {
+    const body = (await readFile(resolve(root, file), "utf8")).split("---\n\n")[1];
+    assert.ok(body, "missing prompt body: " + file);
+    for (const id of body.split("\n")[0].match(/[a-z][a-z-]*/g) ?? [])
+      if (id !== "then") assert.ok(owners.has(id), file + ": missing Skill " + id);
   }
   console.log(`Checked ${owners.size} unique Skill names`);
 }

@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.0.0: One Bundled Prompt (2026-12-20)
+
+- **Breaking:** The kit retains `/looper` unchanged and removes `/genesis` and `/singularity`. Ask directly for a design or a comparison of existing capabilities. All underlying Skills remain available.
+- **Skills:** Updates `@llblab/skills` to 3.2.0. Brain Storm can research a question independently of design work. Release Flow distinguishes tag creation from publication, and speech tools reject invalid speaker annotations and incomplete Gemini responses.
+
 ## 4.0.0: Codex-Only Usage Tracking (2026-12-20)
 
 - **Breaking:** Pi Kit no longer bundles `@llblab/pi-claude-usage`. Install it separately after upgrading if you need Claude quota status or the Opus Fast toggle. Standalone installations are unaffected.

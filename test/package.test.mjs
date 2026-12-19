@@ -40,13 +40,17 @@ const expectedSkills = [
   "./node_modules/@llblab/skills/",
 ];
 
-test("the three compositions are native prompt resources", async () => {
-  assert.deepEqual(manifest.pi.prompts, ["./prompts/*.md"]);
-  assert.ok(manifest.files.includes("prompts/"));
-  for (const name of ["looper", "genesis", "singularity"]) {
-    const source = await readFile(new URL("prompts/" + name + ".md", root), "utf8");
-    assert.match(source, /^---\nemoji: .+\ndescription: .+\n---\n\n[^\n]+\n\n\$ARGUMENTS\n$/);
-  }
+test("looper is the only bundled prompt", async () => {
+  assert.deepEqual(manifest.pi.prompts, ["./prompts/looper.md"]);
+  assert.ok(manifest.files.includes("prompts/looper.md"));
+  assert.deepEqual(await readdir(new URL("prompts/", root)), ["looper.md"]);
+});
+
+test("looper repeats work selection, not an inner loop, and forwards the task", async () => {
+  const source = await readFile(new URL("prompts/looper.md", root), "utf8");
+  const header = /^---\nemoji: .+\ndescription: .+\n---\n\n/;
+  assert.match(source, header);
+  assert.equal(source.replace(header, ""), "loop(while-true(grow + re-review + drying))\n\n$ARGUMENTS\n");
 });
 
 test("package set and resource order are explicit", () => {

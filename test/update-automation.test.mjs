@@ -376,6 +376,17 @@ test("packed inventory must contain every bundled manifest, pointer and declared
   const inventory = files => ({ name: manifest.name, version: manifest.version, files: files.map(path => ({ path })) });
   await validatePack(manifest, inventory(paths), root);
   for (const missing of paths) await assert.rejects(validatePack(manifest, inventory(paths.filter(path => path !== missing)), root), /missing/);
+  const prompt = "prompts/run.md";
+  const withPrompt = { ...manifest, pi: { ...manifest.pi, prompts: ["./" + prompt] } };
+  await mkdir(join(root, "prompts"));
+  await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nworker(example)\n\n$ARGUMENTS\n");
+  const packed = inventory([...paths, prompt]);
+  await validatePack(withPrompt, packed, root);
+  await assert.rejects(validatePack(withPrompt, inventory(paths), root), /packed prompts/);
+  await assert.rejects(validatePack(manifest, packed, root), /packed prompts/);
+  await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nworker(unknown)\n\n$ARGUMENTS\n");
+  await assert.rejects(validatePack(withPrompt, packed, root), /missing Skill unknown/);
+
   const duplicate = await addSkill("another/example", "example");
   await assert.rejects(validatePack(manifest, inventory([...paths, duplicate]), root), /duplicate Skill.*example/);
 });

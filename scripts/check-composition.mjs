@@ -61,17 +61,19 @@ try {
     assert.ok(reply?.success, 'missing Pi command inventory');
     return reply.data.commands.map(c => c.name);
   };
-  const prompts = ['looper', 'genesis', 'singularity'];
+  const retired = ['genesis', 'singularity'];
   const discovered = commands();
   const ids = discovered.filter(n => n.startsWith('skill:'));
   assert.equal(new Set(ids).size, ids.length);
-  for (const id of [...prompts,'skill:semantic-atlas','skill:loop','skill:re-review','skill:skill-evolution'])
+  assert.ok(retired.every(name => !discovered.includes(name)));
+  for (const id of ['looper', 'skill:loop', 'skill:while-true', 'skill:grow', 'skill:re-review', 'skill:drying',
+    'skill:semantic-atlas', 'skill:skill-evolution'])
     assert.equal(discovered.filter(n => n === id).length, 1, id);
   writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages:[{source:kit, prompts:[]}]}));
   const filtered = commands();
-  assert.ok(prompts.every(n => !filtered.includes(n)));
+  assert.ok(!filtered.includes('looper'));
   assert.deepEqual(filtered.filter(n => n.startsWith('skill:')).sort(), ids.sort());
-  console.log('Pi discovery:', ids.length, 'unique Skills; three prompts; prompt exclusion preserves Skills');
+  console.log('Pi discovery:', ids.length, 'unique Skills; /looper only; prompt exclusion preserves Skills');
   writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages:[kit]}));
   const code = await new Promise((resolve, reject) => {
     spawn('pi', ['--no-session', '--provider', 'fixture', '--model', 'fixture', '-p', 'Offline kit integration probe'], {cwd, env, timeout:30000, stdio:['ignore','ignore','inherit']}).once('error', reject).once('close', resolve);

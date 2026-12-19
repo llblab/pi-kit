@@ -1,6 +1,6 @@
 {
   "name": "@llblab/pi-kit",
-  "version": "4.0.0",
+  "version": "5.0.0",
   "private": false,
   "publishConfig": {
     "access": "public"
@@ -36,7 +36,7 @@
   },
   "files": [
     "extensions/",
-    "prompts/",
+    "prompts/looper.md",
     "README.md",
     "AGENTS.md",
     "BACKLOG.md",
@@ -51,7 +51,7 @@
     "@llblab/pi-grow-loop": "1.2.0",
     "@llblab/pi-state-flow": "4.2.0",
     "@llblab/pi-telegram": "0.69.0",
-    "@llblab/skills": "3.1.0"
+    "@llblab/skills": "3.2.0"
   },
   "bundledDependencies": [
     "@llblab/pi-actors",
@@ -72,7 +72,7 @@
       "./extensions/pi-telegram/index.js"
     ],
     "prompts": [
-      "./prompts/*.md"
+      "./prompts/looper.md"
     ],
     "skills": [
       "./node_modules/@llblab/pi-actors/dist/skills",

@@ -22,7 +22,7 @@ Package links lead to the owning repositories for usage, documentation, issues, 
 | [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `1.2.0` | Visible continuation scheduling and bounded worker Skills through compiled, manifest-owned resources |
 | [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `4.2.0` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
 | [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.69.0` | Telegram companion with per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
-| [`@llblab/skills`](https://github.com/llblab/skills) | `3.1.0` | Standalone Skills and installable Recipes. Static resources only; no extra extension. |
+| [`@llblab/skills`](https://github.com/llblab/skills) | `3.2.0` | Standalone Skills and installable Recipes. Static resources only; no extra extension. |
 
 Versions are exact by design. An upstream release does not change an installed kit until this repository explicitly advances the dependency and publishes a new kit version. Runtime defects and package-specific feature requests belong in the linked repository; package selection and kit installation issues belong here.
 
@@ -54,13 +54,13 @@ The kit exposes the collection through static discovery only. Do not also load i
 
 Use pi-actors to run a discovered Recipe once (e.g. `actors_spawn recipe=abcd-context/triage values={"path":"."}`) or install a reusable tool with `actors_tool_register name=semantic_atlas_check from=semantic-atlas/check`. Check for an existing tool first and confirm `callable_now`. Registration does not run the command. Read the owning Skill for file writes, speech provider charges and offline options.
 
-### Three optional prompts
+### One optional prompt: /looper
 
-- `/looper` — improve something that already exists, one verified change at a time.
-- `/genesis` — create a working first version from an idea.
-- `/singularity` — test whether combining existing capabilities makes a blocked task possible.
+Use `/looper <task>` for work that benefits from repeated, verified passes. For example: `/looper Work through the importer's backlog without changing its public API.`
 
-Pi loads these templates directly from the kit’s `pi.prompts` manifest on install or update and reload. No setup command or file copy is required. If you already maintain local copies, set `"prompts": []` on this package’s Pi settings entry to keep your versions, or move your copies outside the prompt directory to follow kit updates. Never load both sources intentionally.
+Pi loads [the template](prompts/looper.md) from the kit’s `pi.prompts` manifest. No setup command or file copy is required. If you maintain your own `/looper`, set `"prompts": []` on the kit’s Pi settings entry to avoid a name collision without disabling Skills.
+
+**Upgrading to Pi Kit 5:** The kit no longer provides `/genesis` or `/singularity`. Describe your idea or ask which existing capabilities could solve a task directly. The underlying Skills remain available, and the kit does not remove personal templates.
 
 ### One source per Skill
 
