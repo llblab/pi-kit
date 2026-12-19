@@ -25,8 +25,7 @@ export async function validatePack(manifest, inventory, root) {
   assert.equal(inventory.name, manifest.name);
   assert.equal(inventory.version, manifest.version);
   const paths = new Set(inventory.files.map(file => file.path));
-  for (const file of Object.values(manifest.bin ?? {}))
-    assert.ok(paths.has(file), "packed installer missing: " + file);
+  assert.ok(!paths.has("bin/pi-kit.mjs"), "unexpected legacy installer");
   const owners = new Map();
   for (const resource of manifest.pi.extensions) {
     assert.ok(paths.has(resource.replace(/^\.\//, "")), `packed extension pointer missing: ${resource}`);
@@ -65,13 +64,17 @@ export async function validatePack(manifest, inventory, root) {
     }
   }
   const prompts = (manifest.pi.prompts ?? []).map(resource => resource.replace(/^\.\//, ""));
-  assert.deepEqual([...paths].filter(file => file.startsWith("prompts/")).sort(), prompts.sort(),
+  assert.deepEqual([...paths].filter(file => file.startsWith("prompts/") || file.endsWith("/looper.md")).sort(), prompts.sort(),
     "packed prompts must match the declared files");
   for (const file of prompts) {
     const body = (await readFile(resolve(root, file), "utf8")).split("---\n\n")[1];
     assert.ok(body, "missing prompt body: " + file);
-    for (const id of body.split("\n")[0].match(/[a-z][a-z-]*/g) ?? [])
-      if (id !== "then") assert.ok(owners.has(id), file + ": missing Skill " + id);
+    const paragraphs = body.trim().split("\n\n");
+    assert.equal(paragraphs.pop(), "$ARGUMENTS", file + ": missing task");
+    const composition = paragraphs.pop();
+    assert.match(composition, /^[a-z][a-z(), -]*$/);
+    for (const id of composition.match(/[a-z][a-z-]*/g))
+      assert.ok(owners.has(id), file + ": missing Skill " + id);
   }
   console.log(`Checked ${owners.size} unique Skill names`);
 }

@@ -2,10 +2,9 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
 import { createServer } from 'node:http';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { cpSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
 
 const cwd = mkdtempSync(join(tmpdir(), 'kit composition '));
 const env = { HOME: cwd, PI_CODING_AGENT_DIR: join(cwd, 'agent'), PATH: process.env.PATH };
@@ -77,26 +76,25 @@ try {
   const filtered = commands();
   assert.ok(!filtered.includes('looper'));
   assert.deepEqual(filtered.filter(n => n.startsWith('skill:')).sort(), ids.sort());
-  console.log('Pi discovery:', ids.length, 'unique Skills; /looper only; prompt exclusion preserves Skills');
-  // Simulate only the registry install step. Use the packed installer, real user
-  // package layout and Pi's own filters/discovery in both package orders.
-  const { install } = await import(pathToFileURL(join(kit, 'bin/pi-kit.mjs')));
-  const modules = join(agent, 'npm/node_modules/@llblab');
-  mkdirSync(modules, {recursive:true});
-  cpSync(join(kit, 'node_modules/@llblab/pi-grow-loop'), join(modules, 'pi-grow-loop'), {recursive:true});
-  cpSync(kit, join(modules, 'pi-kit'), {recursive:true});
-  const settings = join(agent, 'settings.json');
-  const grow = {source:'npm:@llblab/pi-grow-loop', skills:[], extensions:[]};
-  const kitSource = 'npm:@llblab/pi-kit';
-  for (const packages of [[grow, kitSource], [kitSource, grow]]) {
-    writeFileSync(settings, JSON.stringify({packages}));
-    assert.equal(install(agent, args => assert.deepEqual(args, ['install', kitSource])), true);
-    assert.equal(install(agent, () => {}), false);
-    assert.deepEqual(JSON.parse(readFileSync(settings)).packages.find(p => p.source === grow.source).prompts,
-      ['-dist/prompts/looper.md']);
-    assert.equal(commands().filter(n => n === 'looper').length, 1);
+  // Load the bundled package independently, then check both source orders.
+  // Leave the four Skills and the bridge to the kit in the mixed cases.
+  // Use distinct paths: a filter on the very same physical Skill would also
+  // suppress the kit's copy, unlike a separate package installation.
+  const grow = join(cwd, 'standalone');
+  cpSync(join(kit, 'node_modules/@llblab/pi-grow-loop'), grow, {recursive:true});
+  writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages:[grow]}));
+  const standalone = commands();
+  assert.ok(!standalone.includes('looper'));
+  assert.deepEqual(standalone.filter(n => n.startsWith('skill:')).sort(),
+    ['skill:drying', 'skill:grow', 'skill:loop', 'skill:while-true']);
+  const separate = {source:grow, skills:[], extensions:[]};
+  for (const packages of [[separate, kit], [kit, separate]]) {
+    writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages}));
+    const combined = commands();
+    assert.equal(combined.filter(n => n === 'looper').length, 1);
+    assert.deepEqual(combined.filter(n => n.startsWith('skill:')).sort(), ids.sort());
   }
-  console.log('Packed installer: extended /looper in both package orders; repeat is idempotent');
+  console.log('Pi discovery:', ids.length, 'unique Skills; /looper only in Kit, both orders; filters preserve Skills');
   writeFileSync(join(agent, 'settings.json'), JSON.stringify({packages:[kit]}));
   const code = await new Promise((resolve, reject) => {
     spawn('pi', ['--no-session', '--provider', 'fixture', '--model', 'fixture', '-p', 'Offline kit integration probe'], {cwd, env, timeout:30000, stdio:['ignore','ignore','inherit']}).once('error', reject).once('close', resolve);

@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.2.1: One native /looper with ordered Skill loading
+
+- Pi Kit owns the only `/looper` template. Grow Loop 1.3.1 supplies the four Skills without a second shortcut. Use native `pi install` instead of the 5.2.0 installer; the kit no longer edits package filters. Keep the old exclusion if you still load standalone Grow Loop 1.3.0.
+- Commas sequence loading and execution. Resolve uncertainty before entering the loop, validate growth before review, then assess refinement. Follow-ups still require an active continuation tool.
+
 ## 5.2.0: One /looper, one verified outcome
 
 - `/looper` now keeps a selected outcome across passes. Brain Storm resolves open decisions and Re-Review checks integrated results without editing them. For repeated selection use `loop(while-true(grow + re-review + drying))` explicitly.

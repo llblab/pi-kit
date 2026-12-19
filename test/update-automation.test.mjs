@@ -384,7 +384,11 @@ test("packed inventory must contain every bundled manifest, pointer and declared
   await validatePack(withPrompt, packed, root);
   await assert.rejects(validatePack(withPrompt, inventory(paths), root), /packed prompts/);
   await assert.rejects(validatePack(manifest, packed, root), /packed prompts/);
-  await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nworker(unknown)\n\n$ARGUMENTS\n");
+  const duplicatePrompt = inventory([...paths, prompt, "node_modules/@llblab/pi-grow-loop/dist/prompts/looper.md"]);
+  await assert.rejects(validatePack(withPrompt, duplicatePrompt, root), /packed prompts/);
+  await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nLoad in order.\n\nworker(example, worker)\n\n$ARGUMENTS\n");
+  await validatePack(withPrompt, packed, root);
+  await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nLoad in order.\n\nworker(example, unknown)\n\n$ARGUMENTS\n");
   await assert.rejects(validatePack(withPrompt, packed, root), /missing Skill unknown/);
 
   const duplicate = await addSkill("another/example", "example");

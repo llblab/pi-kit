@@ -40,10 +40,8 @@ const expectedSkills = [
   "./node_modules/@llblab/skills/",
 ];
 
-test("installer is an explicit npm executable, never a package lifecycle hook", async () => {
-  assert.deepEqual(manifest.bin, { "pi-kit": "bin/pi-kit.mjs" });
-  assert.ok(manifest.files.includes(manifest.bin["pi-kit"]));
-  assert.match(await readFile(new URL(manifest.bin["pi-kit"], root), "utf8"), /^#!\/usr\/bin\/env node\n/);
+test("native Pi resources need no installer or lifecycle hook", () => {
+  assert.equal(manifest.bin, undefined);
   for (const hook of ["preinstall", "install", "postinstall", "prepare"])
     assert.equal(manifest.scripts[hook], undefined);
 });
@@ -51,6 +49,8 @@ test("installer is an explicit npm executable, never a package lifecycle hook", 
 test("looper is the only exposed prompt", async () => {
   assert.deepEqual(manifest.pi.prompts, ["./prompts/looper.md"]);
   assert.ok(manifest.files.includes("prompts/looper.md"));
+  const grow = JSON.parse(await readFile(new URL("node_modules/@llblab/pi-grow-loop/package.json", root), "utf8"));
+  assert.equal(grow.pi.prompts, undefined, "standalone Grow Loop must not expose another template");
   assert.deepEqual(await readdir(new URL("prompts/", root)), ["looper.md"]);
 });
 
@@ -58,7 +58,9 @@ test("looper selects once, repeats the reviewed outcome and forwards the task", 
   const source = await readFile(new URL("prompts/looper.md", root), "utf8");
   const header = /^---\nemoji: .+\ndescription: .+\n---\n\n/;
   assert.match(source, header);
-  assert.equal(source.replace(header, ""), "while-true(brain-storm, loop(grow + re-review + drying))\n\n$ARGUMENTS\n");
+  const order = "while-true(brain-storm, loop(grow, re-review, drying))";
+  assert.ok(readme.includes("\n" + order + "\n"));
+  assert.equal(source.replace(header, ""), "Load the outer Skill first. Follow commas left to right: finish each stage before loading the next Skill. Do not prefetch.\n\n" + order + "\n\n$ARGUMENTS\n");
 });
 
 test("package set and resource order are explicit", () => {

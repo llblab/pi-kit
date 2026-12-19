@@ -13,9 +13,9 @@
 
 A package must deliver its own advertised capabilities without the kit. The kit adds verified interactions, not exclusive implementations. For each new handoff, identify what works alone, what the second package enables, and what remains when it is absent. Compare the same task and inputs across both routes. Missing optional integrations must not block standalone commands. Keep real-host checks isolated from live settings and separate from untrusted dependency preparation.
 
-Keep pi-grow-loop independent of pi-actors. Ship both directly; compose methodologies with continuation in the kit, not via nested runtime dependencies. Ship integration prompts directly via `pi.prompts` from `prompts/`, without a duplicate setup Skill. Only the explicit kit installer may reconcile a conflicting standalone package prompt filter at install time. Do not use lifecycle hooks or runtime overrides. Never overwrite user templates or infer ownership from matching content.
+Keep pi-grow-loop independent of pi-actors. Ship both directly; compose methodologies with continuation in the kit, not via nested runtime dependencies. Ship integration prompts directly via `pi.prompts` from `prompts/`, without an installer or duplicate setup Skill. Use commas for ordered handoffs. Do not use lifecycle hooks or runtime overrides. Never overwrite user templates or infer ownership from matching content.
 
-Leave a blank line after prompt frontmatter. The body contains only a Skill composition, a blank line and `$ARGUMENTS`; keep intent in the description. Keep procedures and continuation rules in their owning Skills; use canonical names and one loop owner.
+Leave a blank line after prompt frontmatter. Keep the body to a short loading cue, the comma-separated Skill composition and `$ARGUMENTS`, separated by blank lines. The cue must establish reading order before any Skill is loaded. Keep procedures and continuation rules in their owning Skills; use canonical names and one loop owner.
 
 ## Context Ownership
 
