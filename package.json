@@ -1,6 +1,6 @@
 {
   "name": "@llblab/pi-kit",
-  "version": "3.3.1",
+  "version": "4.0.0",
   "private": false,
   "publishConfig": {
     "access": "public"
@@ -46,9 +46,8 @@
   ],
   "dependencies": {
     "@llblab/pi-actors": "3.3.3",
-    "@llblab/pi-claude-usage": "0.2.5",
     "@llblab/pi-clean-room": "0.3.1",
-    "@llblab/pi-codex-usage": "0.13.4",
+    "@llblab/pi-codex-usage": "0.13.5",
     "@llblab/pi-grow-loop": "1.2.0",
     "@llblab/pi-state-flow": "4.2.0",
     "@llblab/pi-telegram": "0.69.0",
@@ -56,7 +55,6 @@
   },
   "bundledDependencies": [
     "@llblab/pi-actors",
-    "@llblab/pi-claude-usage",
     "@llblab/pi-clean-room",
     "@llblab/pi-codex-usage",
     "@llblab/pi-grow-loop",
@@ -67,7 +65,6 @@
   "pi": {
     "extensions": [
       "./extensions/pi-actors/index.js",
-      "./extensions/pi-claude-usage/index.ts",
       "./extensions/pi-clean-room/index.ts",
       "./extensions/pi-codex-usage/index.ts",
       "./extensions/pi-grow-loop/index.js",
@@ -88,7 +85,6 @@
   },
   "bundleDependencies": [
     "@llblab/pi-actors",
-    "@llblab/pi-claude-usage",
     "@llblab/pi-clean-room",
     "@llblab/pi-codex-usage",
     "@llblab/pi-grow-loop",

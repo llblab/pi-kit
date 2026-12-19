@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 4.0.0: Codex-Only Usage Tracking (2026-12-20)
+
+- **Breaking:** Pi Kit no longer bundles `@llblab/pi-claude-usage`. Install it separately after upgrading if you need Claude quota status or the Opus Fast toggle. Standalone installations are unaffected.
+- **Codex:** Updates `@llblab/pi-codex-usage` to 0.13.5. Quota lookup stops at the first compatible Pi login that returns usage, then falls back to the current Codex CLI login and app-server when needed.
+
 ## 3.3.1: Bundled Package Updates (2026-12-19)
 
 - `Exact pins`: `@llblab/pi-actors` 3.3.2 → 3.3.3.

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
 
 const root = new URL("../", import.meta.url);
@@ -7,7 +7,6 @@ const manifest = JSON.parse(await readFile(new URL("package.json", root), "utf8"
 const readme = await readFile(new URL("README.md", root), "utf8");
 const expectedPackages = [
   "@llblab/pi-actors",
-  "@llblab/pi-claude-usage",
   "@llblab/pi-clean-room",
   "@llblab/pi-codex-usage",
   "@llblab/pi-grow-loop",
@@ -18,7 +17,6 @@ const expectedPackages = [
 const expected = manifest.dependencies;
 const expectedExtensions = [
   "./extensions/pi-actors/index.js",
-  "./extensions/pi-claude-usage/index.ts",
   "./extensions/pi-clean-room/index.ts",
   "./extensions/pi-codex-usage/index.ts",
   "./extensions/pi-grow-loop/index.js",
@@ -28,7 +26,6 @@ const expectedExtensions = [
 /** Exact bundled entrypoint each pointer must re-export. */
 const pointerTargets = {
   "./extensions/pi-actors/index.js": "node_modules/@llblab/pi-actors/dist/pi-actors/index.js",
-  "./extensions/pi-claude-usage/index.ts": "node_modules/@llblab/pi-claude-usage/index.ts",
   "./extensions/pi-clean-room/index.ts": "node_modules/@llblab/pi-clean-room/index.ts",
   "./extensions/pi-codex-usage/index.ts": "node_modules/@llblab/pi-codex-usage/index.ts",
   "./extensions/pi-grow-loop/index.js": "node_modules/@llblab/pi-grow-loop/dist/pi-grow-loop/index.js",
@@ -139,7 +136,9 @@ test("shared Fast is an installed runtime library, not an extra Pi resource", as
   assert.ok(readme.includes("Pi 1.0.0+"));
 });
 
-test("published inventory includes the pointer folder", () => {
+test("the published pointer folder contains only declared extensions", async () => {
+  const folders = await readdir(new URL("extensions/", root));
+  assert.deepEqual(folders.sort(), expectedExtensions.map(path => path.split("/")[2]).sort());
   assert.ok(manifest.files.includes("extensions/"), "the kit must publish its pointer folder");
 });
 
