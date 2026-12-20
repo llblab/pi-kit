@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.3.0: Quoted replies in Telegram
+
+- With `@llblab/pi-telegram` 0.71.0, Pi receives the full passage you select in Telegram, even near the end of a long message. Ordinary replies include up to 4,096 UTF-16 units. Replies from another chat or topic retain the excerpt and available attribution without downloading external files.
+- Editing a queued message preserves its reply, attachments and neighboring messages. Update all participating instances together before transferring queued work: `queue-handoff-v2` requires compatible peers.
+
 ## 5.2.1: One native /looper with ordered Skill loading
 
 - Pi Kit owns the only `/looper` template. Grow Loop 1.3.1 supplies the four Skills without a second shortcut. Use native `pi install` instead of the 5.2.0 installer; the kit no longer edits package filters. Keep the old exclusion if you still load standalone Grow Loop 1.3.0.
