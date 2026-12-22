@@ -39,8 +39,6 @@ jobs:
           package-manager-cache: false
       - name: Discover, synchronize, install and validate updates
         id: prepare
-        env:
-          UPDATE_REPORT_PATH: ${{ runner.temp }}/pi-kit-update-report.md
         run: node scripts/check-updates.mjs
       - name: Show the complete prepared diff
         if: steps.prepare.outputs.changed == 'true'
@@ -60,7 +58,7 @@ jobs:
 
   apply-update:
     needs: prepare
-    if: ${{ !inputs.dry_run }}
+    if: ${{ needs.prepare.result == 'success' && !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -89,7 +87,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREPARED_PATH: ${{ runner.temp }}/pi-kit-prepared
-          UPDATE_REPORT_PATH: ${{ runner.temp }}/pi-kit-update-report.md
         run: |
           gh auth setup-git --hostname github.com
           node scripts/check-updates.mjs --apply-prepared "$PREPARED_PATH"

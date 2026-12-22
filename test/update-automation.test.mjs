@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { acceptPreparedUpdate, applyPreparedUpdate, planUpdates, prepareUpdates, synchronizeChangelog, synchronizeReadme } from "../scripts/check-updates.mjs";
 import { validateCoherence, validatePack } from "../scripts/validate.mjs";
+import { verifyUpdateProvenance } from "../scripts/verify-update-provenance.mjs";
 
 const name = "@llblab/pi-example";
 const manifest = {
@@ -36,6 +37,44 @@ async function fixture(t) {
 }
 
 const options = root => ({ root, lookup: async () => "0.2.4", date: "2026-01-02" });
+const location = `node_modules/${name}`;
+const registry = "https://registry.npmjs.org/";
+const predicateType = "https://slsa.dev/provenance/v1";
+const digest = Buffer.alloc(64, 42);
+const upgradedLockEntry = {
+  version: "0.2.4", inBundle: true, resolved: `${registry}${name}/-/pi-example-0.2.4.tgz`, integrity: `sha512-${digest.toString("base64")}`,
+};
+// Self-signed fixture for the SAN policy. npm, not the policy parser, verifies signatures in production.
+const rawBytes = [
+  "MIIB2DCCAX6gAwIBAgIUVCQfb19+/C/K3EwLHAXqknFSGiwwCgYIKoZIzj0EAwIw",
+  "ITEfMB0GA1UEAwwWTW9jayBucG0gYXVkaXQgZml4dHVyZTAeFw0yNjEyMjIxMDQ5",
+  "MjVaFw0yNjEyMjMxMDQ5MjVaMCExHzAdBgNVBAMMFk1vY2sgbnBtIGF1ZGl0IGZp",
+  "eHR1cmUwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAATOiyipTqpp3Y5Lfk+O3oJ3",
+  "Lg8bPlGAC4rjlq/e8Hz+f7Tbptj16A+J27qYSEu9BA+Ot+nQvfhLnaPNzqrCKJYz",
+  "o4GTMIGQMB0GA1UdDgQWBBQsXIl6tWPb8KGBbV0NQjFOs23YqTAPBgNVHRMBAf8E",
+  "BTADAQH/MF4GA1UdEQRXMFWGU2h0dHBzOi8vZ2l0aHViLmNvbS9sbGJsYWIvcGkt",
+  "ZXhhbXBsZS8uZ2l0aHViL3dvcmtmbG93cy9yZWxlYXNlLnltbEByZWZzL3RhZ3Mv",
+  "djAuMi40MAoGCCqGSM49BAMCA0gAMEUCIQCmbEfqg1RW/hoNNYph3ZBKWppurrAi",
+  "S7ypRDYSksjvAgIgJP20yicSLynhCnGkOqumTjUESNh1b+a+5M+kV0RMJk8=",
+].join("");
+const statement = (type = predicateType, sha512 = digest.toString("hex")) => Buffer.from(JSON.stringify({ predicateType: type, subject: [{ digest: { sha512 } }] })).toString("base64");
+const auditFixture = () => ({ invalid: [], missing: [], verified: [{
+  name, version: "0.2.4", registry, location,
+  attestationBundles: [{ predicateType, bundle: { dsseEnvelope: { payload: statement() }, verificationMaterial: { certificate: { rawBytes } } } }],
+}] });
+
+async function mockPreparation(root, args) {
+  if (args[0] === "audit") return JSON.stringify(auditFixture());
+  if (args[0] !== "install") return;
+  const updated = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
+  const regenerated = structuredClone(lock);
+  regenerated.version = updated.version;
+  regenerated.packages[""].version = updated.version;
+  regenerated.packages[""].dependencies = updated.dependencies;
+  regenerated.packages[location] = upgradedLockEntry;
+  await writeFile(join(root, "package-lock.json"), `${JSON.stringify(regenerated, null, 2)}\n`);
+  validateCoherence(updated, regenerated);
+}
 
 test("automatic cohorts bump the kit once at the highest direct upgrade level", () => {
   assert.equal(planUpdates(manifest, { [name]: "0.2.4" }).version, "0.35.5");
@@ -93,26 +132,25 @@ test("plan-only and no-update runs leave every tracked artifact untouched and ru
   for (const settings of [{ planOnly: true }, { lookup: async () => "0.2.3" }]) {
     const result = await prepareUpdates({ ...options(root), ...settings, run: () => assert.fail("must not install") });
     assert.equal(result.validated, false);
+    assert.match(result.body, settings.planOnly ? /Dependency update plan/ : /No stable pin upgrades/);
   }
   assert.deepEqual(await Promise.all(files.map(file => readFile(join(root, file), "utf8"))), before);
 });
 
-test("a prepared update has the complete coherent diff only after install, clean install and validation", async t => {
+test("a prepared update regenerates only the lock before the clean install, provenance and validation", async t => {
   const root = await fixture(t);
   const commands = [];
-  const result = await prepareUpdates({ ...options(root), run: async (command, args) => {
+  const result = await prepareUpdates({ ...options(root), run: async (command, args, capture) => {
     commands.push([command, ...args]);
-    if (args[0] !== "install") return;
-    const updated = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-    const regenerated = structuredClone(lock);
-    regenerated.version = updated.version;
-    regenerated.packages[""].version = updated.version;
-    regenerated.packages[""].dependencies = updated.dependencies;
-    regenerated.packages[`node_modules/${name}`].version = updated.dependencies[name];
-    await writeFile(join(root, "package-lock.json"), `${JSON.stringify(regenerated, null, 2)}\n`);
-    validateCoherence(updated, regenerated);
+    assert.equal(Boolean(capture), args[0] === "audit");
+    return mockPreparation(root, args);
   } });
-  assert.deepEqual(commands, [["npm", "install", "--ignore-scripts", "--bin-links=false"], ["npm", "ci", "--ignore-scripts", "--bin-links=false"], ["npm", "run", "validate"]]);
+  assert.deepEqual(commands, [
+    ["npm", "install", "--package-lock-only", "--ignore-scripts", "--bin-links=false"],
+    ["npm", "ci", "--ignore-scripts", "--bin-links=false"],
+    ["npm", "audit", "signatures", "--json", "--include-attestations", `--registry=${registry}`],
+    ["npm", "run", "validate"],
+  ]);
   assert.equal(result.validated, true);
   const updated = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
   assert.equal(updated.version, "0.35.5");
@@ -122,21 +160,48 @@ test("a prepared update has the complete coherent diff only after install, clean
   assert.ok((await readFile(join(root, "CHANGELOG.md"), "utf8")).includes("## 0.35.5:"));
   assert.match(result.body, /0\.2\.3` → `0\.2\.4/);
   assert.match(result.body, /releases\/tag\/v0\.2\.4/);
-  assert.match(result.body, /npm run validate.*passed/);
-  assert.match(result.body, /Why a custom updater, not Dependabot/);
-  assert.match(result.body, /No PR or manual approval is required/);
+  assert.match(result.body, /release provenance.*npm run validate.*passed/);
 });
 
-test("install or validation failure never returns an applicable update", async t => {
-  for (const failure of ["install", "ci", "run"]) {
+test("install, signature audit or validation failure never returns an applicable update", async t => {
+  for (const failure of ["install", "ci", "audit", "run"]) {
     const root = await fixture(t);
     const commands = [];
     await assert.rejects(prepareUpdates({ ...options(root), run: (command, args) => {
       commands.push(args[0]);
       if (args[0] === failure) throw new Error(`failed ${failure}`);
+      return mockPreparation(root, args);
     } }), new RegExp(`failed ${failure}`));
     assert.equal(commands.at(-1), failure);
   }
+  const root = await fixture(t);
+  await assert.rejects(prepareUpdates({ ...options(root), run: (command, args) => {
+    if (args[0] === "audit") return JSON.stringify({ ...auditFixture(), verified: [] });
+    assert.notEqual(args[0], "run", "missing provenance must stop preparation");
+    return mockPreparation(root, args);
+  } }), /missing or ambiguous verified registry entry/);
+});
+
+test("provenance policy requires a signed SLSA v1 predicate bound to the exact lock and release workflow", () => {
+  const updates = [{ name, from: "0.2.3", to: "0.2.4" }];
+  const packages = { [location]: upgradedLockEntry };
+  verifyUpdateProvenance(updates, { packages }, auditFixture());
+  for (const [mutate, error] of [
+    [report => { report.verified[0].attestationBundles[0].predicateType = "publish"; }, /expected one verified SLSA/],
+    [report => { report.verified[0].attestationBundles[0].bundle.dsseEnvelope.payload = statement("publish"); }, /signed predicate/],
+    [report => { report.verified[0].attestationBundles[0].bundle.dsseEnvelope.payload = statement(predicateType, "00"); }, /does not match the lock integrity/],
+    [report => { report.verified[0].version = "0.2.3"; }, /missing or ambiguous verified registry entry/],
+  ]) {
+    const report = auditFixture();
+    mutate(report);
+    assert.throws(() => verifyUpdateProvenance(updates, { packages }, report), error);
+  }
+  const next = auditFixture();
+  next.verified[0].version = "0.2.5"; // The certificate is still for the old ref.
+  const wrongRef = { [location]: { ...upgradedLockEntry, resolved: upgradedLockEntry.resolved.replace("0.2.4", "0.2.5") } };
+  assert.throws(() => verifyUpdateProvenance([{ ...updates[0], to: "0.2.5" }], { packages: wrongRef }, next), /unexpected provenance signing workflow or ref/);
+  const wrongOrigin = { [location]: { ...upgradedLockEntry, resolved: upgradedLockEntry.resolved.replace(registry, "https://mirror.invalid/") } };
+  assert.throws(() => verifyUpdateProvenance(updates, { packages: wrongOrigin }, auditFixture()), /official npm tarball/);
 });
 
 async function preparedFixture(t, { version = "0.35.5", pin = "0.2.4" } = {}) {
@@ -228,12 +293,13 @@ test("dirty checkouts and unsafe artifacts never become direct main commits", as
   }
 });
 
-test("the fresh privileged runner accepts only prepared data and regenerates the update report", async t => {
+test("the fresh privileged runner accepts prepared data without claiming preparation checks", async t => {
   const { root, source } = await preparedFixture(t);
   const result = await acceptPreparedUpdate({ root, source });
   assert.equal(result.date, "2026-01-02");
   assert.equal(result.version, "0.35.5");
-  assert.match(result.body, /0\.2\.3` → `0\.2\.4/);
+  assert.deepEqual(result.updates, [{ name, from: "0.2.3", to: "0.2.4" }]);
+  assert.equal(result.validated, undefined);
   validateCoherence(JSON.parse(await readFile(join(root, "package.json"))), JSON.parse(await readFile(join(root, "package-lock.json"))));
 });
 
@@ -328,7 +394,8 @@ test("read-only preparation and a fresh data-only writer explicitly dispatch pub
   assert.ok(!preparation.includes("secrets."));
   assert.ok(!preparation.includes("contents: write"));
   assert.match(writer, /needs: prepare/);
-  assert.match(writer, /if: \$\{\{ !inputs\.dry_run \}\}/);
+  assert.match(writer, /if: \$\{\{ needs\.prepare\.result == 'success' && !inputs\.dry_run \}\}/);
+  assert.doesNotMatch(preparation, /check-composition|pi-coding-agent@/);
   assert.match(writer, /contents: write\n      actions: write/);
   assert.ok(writer.includes("ref: ${{ github.sha }}"));
   assert.match(writer, /actions\/download-artifact/);
@@ -386,8 +453,14 @@ test("packed inventory must contain every bundled manifest, pointer and declared
   await assert.rejects(validatePack(manifest, packed, root), /packed prompts/);
   const duplicatePrompt = inventory([...paths, prompt, "node_modules/@llblab/pi-grow-loop/dist/prompts/looper.md"]);
   await assert.rejects(validatePack(withPrompt, duplicatePrompt, root), /packed prompts/);
-  await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nLoad in order.\n\nworker(example, worker)\n\n$ARGUMENTS\n");
+  const promptSource = composition => `---\ndescription: Fixture\n---\n\nLoad in order.\n\n${composition}\n\n$ARGUMENTS\n`;
+  await writeFile(join(root, prompt), promptSource("worker(example, worker(example))"));
   await validatePack(withPrompt, packed, root);
+  for (const malformed of ["worker(example", "worker(example))", "worker()", "worker(example,)",
+    "worker(example worker)", "worker(example)(worker)", "worker, example"]) {
+    await writeFile(join(root, prompt), promptSource(malformed));
+    await assert.rejects(validatePack(withPrompt, packed, root), /in composition/);
+  }
   await writeFile(join(root, prompt), "---\ndescription: Fixture\n---\n\nLoad in order.\n\nworker(example, unknown)\n\n$ARGUMENTS\n");
   await assert.rejects(validatePack(withPrompt, packed, root), /missing Skill unknown/);
 

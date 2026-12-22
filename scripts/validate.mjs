@@ -21,6 +21,28 @@ export function validateCoherence(manifest, lock) {
   }
 }
 
+function compositionSkills(source, file) {
+  const tokens = source?.match(/[a-z][a-z0-9-]*|\S/g) ?? [];
+  let cursor = 0;
+  const ids = [];
+  function expression() {
+    const id = tokens[cursor++];
+    assert.match(id ?? "", /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/, `${file}: expected Skill name in composition`);
+    ids.push(id);
+    if (tokens[cursor] !== "(") return;
+    cursor++;
+    expression();
+    while (tokens[cursor] === ",") {
+      cursor++;
+      expression();
+    }
+    assert.equal(tokens[cursor++], ")", `${file}: expected ')' in composition`);
+  }
+  expression();
+  assert.equal(cursor, tokens.length, `${file}: unexpected token in composition`);
+  return ids;
+}
+
 export async function validatePack(manifest, inventory, root) {
   assert.equal(inventory.name, manifest.name);
   assert.equal(inventory.version, manifest.version);
@@ -71,9 +93,7 @@ export async function validatePack(manifest, inventory, root) {
     assert.ok(body, "missing prompt body: " + file);
     const paragraphs = body.trim().split("\n\n");
     assert.equal(paragraphs.pop(), "$ARGUMENTS", file + ": missing task");
-    const composition = paragraphs.pop();
-    assert.match(composition, /^[a-z][a-z(), -]*$/);
-    for (const id of composition.match(/[a-z][a-z-]*/g))
+    for (const id of compositionSkills(paragraphs.pop(), file))
       assert.ok(owners.has(id), file + ": missing Skill " + id);
   }
   console.log(`Checked ${owners.size} unique Skill names`);

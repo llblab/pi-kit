@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.3.1: Verified Automatic Updates
+
+- Automatic pin updates verify SLSA provenance from each upgraded package's tagged release workflow. The updater regenerates the lockfile without installing, then uses one clean install to validate the kit.
+- Packed validation checks the grammar of the kit's prompt composition. Installed-client checks follow current pins, and the install guide explains Git's non-frozen npm lock behavior.
+
 ## 5.3.0: Quoted replies in Telegram
 
 - With `@llblab/pi-telegram` 0.71.0, Pi receives the full passage you select in Telegram, even near the end of a long message. Ordinary replies include up to 4,096 UTF-16 units. Replies from another chat or topic retain the excerpt and available attribution without downloading external files.

@@ -37,7 +37,7 @@ Leave a blank line after prompt frontmatter. Keep the body to a short loading cu
 - Preserve package independence: a kit release may advance any subset of included extensions without forcing lockstep extension releases.
 - Adding packages or newly exposed capabilities requires a kit minor bump. For updates to the existing composition, bump the kit once at the highest major, minor or patch level among its direct dependency upgrades. Transitive upgrades do not determine the bump.
 - Newer stable versions of existing direct packages, including major upgrades, are authorized for automatic exact-pin updates directly to main after validation. Prereleases and composition/resource changes remain manual.
-- Keep dependency preparation read-only and secret-free; isolate main writes on a fresh runner and accept only declared data artifacts without executing them. Never force or rebase over concurrent main work. Explicitly dispatch the OIDC publisher for the expected commit, validate again before publication, and never overwrite release tags.
+- Keep dependency preparation read-only and secret-free. Require verified release-workflow provenance for every upgraded direct pin, bound to its locked npm tarball. Check distribution contracts in the updater; leave extension runtime tests to their owning packages. Isolate main writes on a fresh runner and accept only declared data artifacts without executing them. Never force or rebase over concurrent main work. Explicitly dispatch the OIDC publisher for the expected commit, validate again before publication, and never overwrite release tags.
 - Use English for public and repository-facing text.
 - Do not commit, publish, tag, create a remote repository, or mutate Pi settings without explicit authorization.
 

@@ -44,7 +44,7 @@ const server = createServer(async (req, res) => {
   res.end('data: [DONE]\n\n');
 });
 try {
-  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--pack-destination', cwd]));
+  const [pack] = JSON.parse(execFileSync('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', cwd]));
   execFileSync('tar', ['-xzf', pack.filename], {cwd});
   const expected = execFileSync(process.execPath, [join(skills, 'semantic-atlas/scripts/atlas.mjs'), 'check', dir, '--strict'], {cwd, env, encoding:'utf8'}).trim();
   assert.match(expected, /^OK/);

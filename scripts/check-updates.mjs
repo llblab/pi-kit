@@ -4,6 +4,9 @@ import { appendFile, lstat, readFile, readdir, writeFile } from "node:fs/promise
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { validateCoherence } from "./validate.mjs";
+import { verifyUpdateProvenance } from "./verify-update-provenance.mjs";
+
+const preparedFiles = ["package.json", "package-lock.json", "README.md", "CHANGELOG.md"];
 
 function stableVersion(version) {
   if (!/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(version)) return null;
@@ -71,29 +74,22 @@ export function updateReport(plan, previousVersion, validated) {
     const repository = `https://github.com/llblab/${name.split("/")[1]}`;
     return `| \`${name}\` | \`${from}\` → \`${to}\` | [Release](${repository}/releases/tag/v${to}) · [Compare](${repository}/compare/v${from}...v${to}) |`;
   });
+  const status = validated ? "Prepared dependency update" : packages.length ? "Dependency update plan" : "No stable pin upgrades";
   return [
-    "## Prepared automatic dependency update",
+    `## ${status}`,
     "",
-    `Kit: \`${previousVersion}\` → \`${plan.version}\`. Package membership, pointer targets and resource order are unchanged.`,
-    "",
-    "| Package | Exact pin | Upstream history |",
-    "| --- | --- | --- |",
-    ...packages,
-    "",
-    "## Why a custom updater, not Dependabot?",
-    "",
-    "Direct npm registry discovery synchronizes one exact-pin cohort: both bundle aliases, regenerated lockfile, README inventory, kit version and changelog. The live workflow commits the validated data directly to main and explicitly dispatches the OIDC publisher. No PR or manual approval is required for supported updates.",
-    "",
-    "## Validation",
-    "",
-    validated
-      ? "`npm install --ignore-scripts --bin-links=false`, then `npm ci --ignore-scripts --bin-links=false` and `npm run validate` passed in read-only preparation. The fresh writer accepts only four data files; dependency hooks and executable links were disabled."
-      : "Discovery only: installation and validation have NOT run.",
-    "",
-    "Automatic adoption is an explicit maintainer policy, not a security finding. Extensions execute with the user's permissions; packaging checks and npm audit do not establish safety. Prereleases and composition/resource changes remain manual. Dry-runs do not commit or publish.",
-    ...(plan.skipped.length ? ["", "## Manual follow-up", "", ...plan.skipped.map(item => `- ${item}`)] : []),
-    "",
-    "See [Update automation](https://github.com/llblab/pi-kit/blob/main/README.md#update-automation) and [Security](https://github.com/llblab/pi-kit/blob/main/README.md#security).",
+    ...(packages.length ? [
+      `Kit: \`${previousVersion}\` → \`${plan.version}\`.`,
+      "",
+      "| Package | Exact pin | Upstream history |",
+      "| --- | --- | --- |",
+      ...packages,
+      "",
+      validated ? "Clean install, release provenance and `npm run validate` passed." : "Discovery only; installation and validation did not run.",
+      "",
+    ] : []),
+    ...(plan.skipped.length ? ["### Manual follow-up", "", ...plan.skipped.map(item => `- ${item}`), ""] : []),
+    "See [Update automation](https://github.com/llblab/pi-kit/blob/main/README.md#update-automation) for publication and security boundaries.",
     "",
   ].join("\n");
 }
@@ -119,23 +115,24 @@ export async function prepareUpdates({ root = process.cwd(), lookup = latestVers
   const changelog = synchronizeChangelog(await read("CHANGELOG.md"), plan, date);
   manifest.version = plan.version;
   for (const { name, to } of plan.updates) manifest.dependencies[name] = to;
-  manifest.bundledDependencies = Object.keys(manifest.dependencies);
-  manifest.bundleDependencies = [...manifest.bundledDependencies];
   await writeFile(resolve(root, "package.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   await writeFile(resolve(root, "README.md"), readme);
   await writeFile(resolve(root, "CHANGELOG.md"), changelog);
-  const execute = run ?? ((command, args) => execFileSync(command, args, { cwd: root, stdio: "inherit" }));
-  await execute("npm", ["install", "--ignore-scripts", "--bin-links=false"]);
+  const execute = run ?? ((command, args, capture) => execFileSync(command, args, {
+    cwd: root, encoding: "utf8", stdio: capture ? ["ignore", "pipe", "inherit"] : "inherit",
+  }));
+  await execute("npm", ["install", "--package-lock-only", "--ignore-scripts", "--bin-links=false"]);
   await execute("npm", ["ci", "--ignore-scripts", "--bin-links=false"]);
+  const audit = await execute("npm", ["audit", "signatures", "--json", "--include-attestations", "--registry=https://registry.npmjs.org/"], true);
+  verifyUpdateProvenance(plan.updates, JSON.parse(await read("package-lock.json")), JSON.parse(audit));
   await execute("npm", ["run", "validate"]);
   return { ...plan, validated: true, body: updateReport(plan, previousVersion, true) };
 }
 
 export async function acceptPreparedUpdate({ root = process.cwd(), source }) {
-  const files = ["package.json", "package-lock.json", "README.md", "CHANGELOG.md"];
-  assert.deepEqual((await readdir(source)).sort(), [...files].sort(), "accept only the four declared update files");
+  assert.deepEqual((await readdir(source)).sort(), [...preparedFiles].sort(), "accept only the four declared update files");
   const contents = {};
-  for (const file of files) {
+  for (const file of preparedFiles) {
     const path = resolve(source, file);
     const info = await lstat(path);
     assert.ok(info.isFile() && !info.isSymbolicLink() && info.size <= 2 * 1024 * 1024, `invalid prepared file: ${file}`);
@@ -157,8 +154,8 @@ export async function acceptPreparedUpdate({ root = process.cwd(), source }) {
   assert.equal(contents["README.md"], synchronizeReadme(await readFile(resolve(root, "README.md"), "utf8"), plan.updates), "README changes must match the prepared inventory");
   assert.equal(contents["CHANGELOG.md"], synchronizeChangelog(await readFile(resolve(root, "CHANGELOG.md"), "utf8"), plan, date), "changelog changes must match the prepared cohort");
   // The privileged job handles data only: never install or execute anything from the artifact.
-  for (const file of files) await writeFile(resolve(root, file), contents[file]);
-  return { ...plan, validated: true, date, body: updateReport(plan, base.version, true) };
+  for (const file of preparedFiles) await writeFile(resolve(root, file), contents[file]);
+  return { ...plan, date };
 }
 
 export async function applyPreparedUpdate({ root = process.cwd(), source, git } = {}) {
@@ -168,7 +165,7 @@ export async function applyPreparedUpdate({ root = process.cwd(), source, git } 
   invoke("fetch", "origin", "main");
   assert.equal(invoke("rev-parse", "refs/remotes/origin/main"), baseCommit, "main changed; prepare again instead of overwriting newer work");
   const result = await acceptPreparedUpdate({ root, source });
-  invoke("add", "--", "package.json", "package-lock.json", "README.md", "CHANGELOG.md");
+  invoke("add", "--", ...preparedFiles);
   invoke("-c", "user.name=github-actions[bot]", "-c", "user.email=41898282+github-actions[bot]@users.noreply.github.com", "commit", "-m", `chore(deps): bump pi-kit packages ${result.date}`);
   const commit = invoke("rev-parse", "HEAD");
   // A concurrent main update must reject the normal push; never force or rebase.
@@ -176,18 +173,17 @@ export async function applyPreparedUpdate({ root = process.cwd(), source, git } 
   return { ...result, commit };
 }
 
-async function main() {
-  const applyIndex = process.argv.indexOf("--apply-prepared");
-  const acceptIndex = process.argv.indexOf("--accept-prepared");
-  const result = applyIndex >= 0
-    ? await applyPreparedUpdate({ source: process.argv[applyIndex + 1] })
-    : acceptIndex >= 0
-      ? await acceptPreparedUpdate({ source: process.argv[acceptIndex + 1] })
-      : await prepareUpdates({ planOnly: process.argv.includes("--plan") });
-  const report = result.body + (result.commit ? `\nApplied commit: \`${result.commit}\`. Publication is a separate workflow.\n` : "");
-  if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, report);
-  if (process.env.UPDATE_REPORT_PATH) await writeFile(process.env.UPDATE_REPORT_PATH, report);
-  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${result.validated}\ndate=${result.date ?? new Date().toISOString().slice(0, 10)}\n`);
+async function main(args = process.argv.slice(2)) {
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (args.length === 2 && args[0] === "--apply-prepared" && args[1]) {
+    const { commit } = await applyPreparedUpdate({ source: args[1] });
+    if (summary) await appendFile(summary, `Applied commit: \`${commit}\`. Publication is a separate workflow.\n`);
+    return;
+  }
+  assert.ok(!args.length || (args.length === 1 && args[0] === "--plan"), "Usage: check-updates.mjs [--plan | --apply-prepared <path>]");
+  const result = await prepareUpdates({ planOnly: args[0] === "--plan" });
+  if (summary) await appendFile(summary, result.body);
+  if (process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `changed=${result.validated}\n`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();

@@ -48,6 +48,8 @@ From GitHub:
 pi install git:github.com/llblab/pi-kit
 ```
 
+Prefer npm for the published bundle: it already includes the resolved dependency tree. A Git install clones the selected ref and Pi's default npm backend runs `npm install --omit=dev --legacy-peer-deps --no-audit --no-fund`, not `npm ci`. It uses the checked-in lock while it agrees with the manifest, but npm can reconcile and rewrite a stale lock, and the checkout fetches dependencies instead of using the published bundle. Use `git:github.com/llblab/pi-kit@v5.3.0` to pin that source release rather than tracking the default branch. At `v5.3.0`, Pi 1.11.0 with npm 11.19.0 installed the same 11 locked entries via both routes; the Git lock was unchanged. This is parity for that release, not a frozen-lock guarantee for Git installs.
+
 Pi loads six extension entrypoints and the Skill resources explicitly declared by the kit. Each extension entrypoint is a thin pointer inside this package that re-exports the exact bundled entrypoint, so the startup list and `pi config` show a compact label such as `@llblab/pi-kit:pi-telegram` instead of the full nested path. A pointer copies no package source and keeps a single module instance; the `@llblab/pi-kit:` prefix remains and only the path part shortens. The kit adds no runtime behavior and does not copy the packages' source or instructions into a new owner. State Flow remains opt-in; bundling it does not enable its state handoff mode.
 
 **Upgrading to Pi Kit 4:** The kit now includes only Codex usage tracking. If you still need Claude quota status and the Opus Fast toggle, install `npm:@llblab/pi-claude-usage` separately after updating. Existing standalone installations are unaffected.
@@ -95,18 +97,20 @@ Run `/reload` and check for name collisions. Pi does not merge same-name Skills.
 
 ## Development
 
+See [AGENTS.md](./AGENTS.md) for composition and release constraints.
+
 Telegram provides Normal/Priority/Steer prompt lanes and independent Keep/Skip controls. Only thumbs-up (Priority), thumbs-down (Skip) and fire (Steer) control the queue; other reactions are ignored. Steer inserts a correction at a model-step boundary, while Normal remains the default. Reroute preserves visible prompt copies and reply anchors, while Restore keeps command completion and old-tab cleanup separate. Explicit connection recovery may leave an extra tab after a lost creation response, but does not clear accepted input.
 
 Telegram keeps the follower's Thread, letter slot and acknowledged title silently across same-process session replacement. Automatic Thread display is shared across bot profiles through top-level `threads.displayMode`; choose it through Telegram Settings. Profiles hold only bot identity and the paired owner.
 
-Telegram keeps bus protocol v3. Queue transfers require `queue-handoff-v2` on every participating instance to preserve quoted replies and editable message boundaries. Update every Pi process that runs pi-telegram together; 0.53.x followers cannot register with current leaders. Restore and connection recovery additionally negotiate compatible capabilities, including follower `/start` and `/help` menu restoration; update both peers to use the new paths. Runtime storage stays in `tmp/pi-telegram`. Drain the prompt queue or accept losing waiting work before reload/restart; damaged-state reset discards all profiles' runtime continuity. `npm run validate` checks exact installed pins, declared resources, dependency audit and bundled inventory. It does not certify installed-client rendering; carried checks remain in [Backlog](./BACKLOG.md).
+Telegram keeps bus protocol v3. Queue transfers require `queue-handoff-v2` on every participating instance to preserve quoted replies and editable message boundaries. Update every Pi process that runs pi-telegram together; 0.53.x followers cannot register with current leaders. Restore and connection recovery additionally negotiate compatible capabilities, including follower `/start` and `/help` menu restoration; update both peers to use the new paths. Runtime storage stays in `tmp/pi-telegram`. Drain the prompt queue or accept losing waiting work before reload/restart; damaged-state reset discards all profiles' runtime continuity. `npm run validate` checks exact installed pins, declared resources, dependency audit and bundled inventory. It does not certify installed-client rendering; current operator checks are in the [backlog](./BACKLOG.md#installed-client-checks).
 
 ```bash
 npm install
 npm run validate
 ```
 
-For trusted pins, run `node scripts/check-composition.mjs` (add `--preview` for UTF-8 byte counts by tool and advertised Skill, not token counts) with Pi and tar installed. It packs the kit, checks native discovery and prompt exclusion, runs the standalone Atlas check, then registers and invokes the matching Recipe through bundled pi-actors in a disposable Pi home. A scripted loopback model checks matching output and tool activation, not autonomous tool choice. This opt-in test executes the bundled extensions; a temporary home is not a security sandbox.
+For trusted pins, run `node scripts/check-composition.mjs` locally (add `--preview` for UTF-8 byte counts by tool and advertised Skill, not token counts) with Pi and tar installed. It packs the kit, checks native discovery and prompt exclusion, runs the standalone Atlas check, then registers and invokes the matching Recipe through bundled pi-actors in a disposable Pi home. A scripted loopback model checks matching output and tool activation, not autonomous tool choice. This opt-in test executes the bundled extensions; a temporary home is not a security sandbox.
 
 The repository-local `.npmrc` keeps Pi-provided peer packages out of the kit's lockfile; Pi supplies those peers at runtime. To advance an included package, update its exact version in `dependencies`, run `npm install`, synchronize bundled dependencies, each declared extension pointer and its target, declared Skill paths, tests, the table above, and the changelog, then validate the packed artifact. Keep every pointer target identical to the entrypoint its pin declares. A bundled package must resolve auxiliary files, workers and sibling packages from its own module URL rather than from the declared entry path, because a pointer redirects only that entry. Expose only resources declared by the published owning package; do not use version ranges or unpublished local paths.
 
@@ -120,12 +124,14 @@ Updates are **fully automatic for newer stable releases of existing direct depen
 
 The dependency-free [updater](./scripts/check-updates.mjs) reads npm's `latest` metadata for existing direct dependencies. A custom updater, rather than Dependabot, keeps one coherent update cohort:
 
-- Exact dependency pins, both `bundledDependencies`/`bundleDependencies` aliases, and `package-lock.json` regenerated by `npm install --ignore-scripts --bin-links=false`.
+- Exact dependency pins and `package-lock.json`. Both bundle aliases stay unchanged because package membership and order stay unchanged.
 - The README package/version inventory, versioned upstream documentation links, and [changelog](./CHANGELOG.md).
 - The kit version: bump once at the highest level among direct upgrades (major, minor or patch). For example, any direct major upgrade on kit `1.x` produces kit `2.0.0`. Transitive bumps do not determine the kit bump. Pending `Unreleased` outcomes move into the new release within the changelog budget.
 - Existing package membership, extension pointers and resource order. Non-stable `latest` versions and changed resource declarations remain manual; automation does not guess a new composition.
 
-Preparation runs in a **read-only job without repository secrets**. Both installation and clean `npm ci --ignore-scripts --bin-links=false` disable dependency lifecycle hooks and executable links, then `npm run validate` checks the package and bundled inventory. Failure stops before any main write.
+Preparation runs in a **read-only job without repository secrets**. The updater regenerates only the lockfile with `npm install --package-lock-only`, then installs once via `npm ci`. Both commands disable lifecycle hooks and executable links. `npm audit signatures` verifies registry signatures and attestations. Every changed direct pin must also have verified SLSA v1 provenance from its own `llblab/<package>` GitHub Actions `release.yml` at `refs/tags/v<version>`, with a signed digest matching the official tarball in the lock. A registry publish attestation alone is insufficient. A changed signing workflow requires a manual policy update, not a bypass.
+
+`npm run validate` checks the kit's exact pins, pointer targets, packed resources and prompt composition before any main write. Automatic updates do not launch Pi or rerun upstream runtime tests; the local composition probe is optional.
 
 A **separate fresh writer runner** receives only `package.json`, `package-lock.json`, `README.md` and `CHANGELOG.md` from that run's artifact. The trusted updater rejects extra paths, symlinks, script/resource/package-set changes, hidden rollbacks, incorrect kit bumps and unexpected prose edits. It does not install dependencies or execute transferred scripts. The writer requires a clean tracked checkout at the same main baseline, commits only those four files, and uses a normal push to `main`. A concurrent main change rejects the update; it never force-pushes, rebases or bypasses protection.
 
@@ -161,4 +167,4 @@ Disable the updater workflow before manually holding or rolling back a problemat
 
 ## Security
 
-Pi extensions execute with the user's system permissions, and Skills can guide executable actions. This repository explicitly opts into adopting supported upstream releases **without human review before publication**. Validation and npm audit are packaging signals, not a security decision; reproducible exact pins do not make new code trustworthy. Disable automatic updates if human source review is required. Private Knowledge, credentials and personal Pi configuration are not bundled.
+Pi extensions execute with the user's system permissions, and Skills can guide executable actions. This repository explicitly opts into adopting supported upstream releases **without human review before publication**. Release provenance authenticates the expected build workflow and tarball, not source review or runtime safety. Kit validation checks the distribution, not upstream runtime behavior. Disable automatic updates if human source review is required. Private Knowledge, credentials and personal Pi configuration are not bundled.
