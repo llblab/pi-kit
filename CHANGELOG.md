@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 5.4.0: Bundled Package Updates (2026-12-24)
+
+- `Exact pins`: `@llblab/pi-telegram` 0.71.0 → 0.72.0.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 5.3.1: Verified Automatic Updates
 
 - Automatic pin updates verify SLSA provenance from each upgraded package's tagged release workflow. The updater regenerates the lockfile without installing, then uses one clean install to validate the kit.
