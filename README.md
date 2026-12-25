@@ -27,7 +27,7 @@ Package links lead to the owning repositories for usage, documentation, issues, 
 | [`@llblab/pi-codex-usage`](https://github.com/llblab/pi-codex-usage) | `0.13.5` | Codex subscription quota via Pi with Codex CLI fallback and Business credit status, with persistent priority Fast toggle mirrored in Telegram |
 | [`@llblab/pi-grow-loop`](https://github.com/llblab/pi-grow-loop) | `1.3.1` | Four portable Skills for selecting, validating and continuing a worthwhile outcome |
 | [`@llblab/pi-state-flow`](https://github.com/llblab/pi-state-flow) | `4.2.0` | Scoped memory with Active/Passive/Off modes, Baseline history and guarded recovery |
-| [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.73.0` | Telegram companion with quoted replies, per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
+| [`@llblab/pi-telegram`](https://github.com/llblab/pi-telegram) | `0.74.0` | Telegram companion with quoted replies, per-prompt Steer, queued controls, Reroute/Restore, recoverable connections, previews, follower Threads, files, and voice |
 | [`@llblab/skills`](https://github.com/llblab/skills) | `3.3.0` | Standalone Skills and installable Recipes. Static resources only; no extra extension. |
 
 Versions are exact by design. An upstream release does not change an installed kit until this repository explicitly advances the dependency and publishes a new kit version. Runtime defects and package-specific feature requests belong in the linked repository; package selection and kit installation issues belong here.
