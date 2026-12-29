@@ -2,6 +2,11 @@
 
 All notable changes to `@llblab/pi-kit` are documented here.
 
+## 6.0.0: Bundled Package Updates (2026-12-29)
+
+- `Exact pins`: `@llblab/skills` 3.3.0 → 4.0.1.
+- `Packaging`: Synchronizes the lockfile, bundle aliases and README inventory. Package membership and resource order remain unchanged; packed validation does not certify extension safety or installed-client behavior.
+
 ## 5.6.0: Bundled Package Updates (2026-12-25)
 
 - `Exact pins`: `@llblab/pi-telegram` 0.73.0 → 0.74.0.
